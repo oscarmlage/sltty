@@ -37,6 +37,7 @@ var (
 	newTelegram    = func(ctx context.Context) (chat.Backend, error) { return chat.NewTelegram(ctx) }
 	loginWhatsApp  = chat.WhatsAppLogin
 	logoutWhatsApp = chat.WhatsAppLogout
+	newWhatsApp    = func(ctx context.Context) (chat.Backend, error) { return chat.NewWhatsApp(ctx) }
 )
 
 // secret reads a password without echo when stdin is a terminal.
@@ -199,7 +200,7 @@ func connect(demo bool, wanted []string, sections []tui.Section, stderr io.Write
 		return fake, nil
 	}
 	if len(wanted) == 0 {
-		wanted = []string{"slack", "telegram"}
+		wanted = []string{"slack", "telegram", "whatsapp"}
 	}
 	type result struct {
 		acct tui.Account
@@ -239,8 +240,18 @@ func connect(demo bool, wanted []string, sections []tui.Section, stderr io.Write
 					return
 				}
 				results[i] = result{acct: tui.Account{Backend: b}, ok: true}
+			case "whatsapp":
+				if !chat.HasWhatsAppSession() {
+					return
+				}
+				b, err := newWhatsApp(ctx)
+				if err != nil {
+					results[i].err = fmt.Errorf("could not connect to WhatsApp (run `sltty login whatsapp` if the session ended): %w", err)
+					return
+				}
+				results[i] = result{acct: tui.Account{Backend: b}, ok: true}
 			default:
-				results[i].err = fmt.Errorf("accounts: unknown service %q (slack or telegram)", svc)
+				results[i].err = fmt.Errorf("accounts: unknown service %q (slack, telegram or whatsapp)", svc)
 			}
 		}()
 	}
