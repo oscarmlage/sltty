@@ -234,6 +234,9 @@ func (m *model) convChanged(c chat.Conversation) {
 	}
 	old := m.convs[i]
 	x := &m.convs[i]
+	// Live backends may learn a better contact or group name after their
+	// initial history sync (notably WhatsApp).
+	x.Name, x.Kind, x.Topic, x.Online, x.Private, x.Group, x.Self = c.Name, c.Kind, c.Topic, c.Online, c.Private, c.Group, c.Self
 	x.Section, x.SectionEmoji, x.Muted, x.Pinned, x.Folded = c.Section, c.SectionEmoji, c.Muted, c.Pinned, c.Folded
 	if old.Section == c.Section {
 		return

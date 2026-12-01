@@ -53,7 +53,50 @@ func NewWhatsApp(ctx context.Context) (*WhatsApp, error) {
 		store.Close()
 		return nil, errors.New("WhatsApp connection timed out")
 	}
+	// WhatsApp's history blob often has only a push name for a DM. Fetch the
+	// authoritative contact and group names as well.
+	go w.refreshNames(context.Background())
 	return w, nil
+}
+
+func (w *WhatsApp) refreshNames(ctx context.Context) {
+	names := map[string]string{}
+	if groups, err := w.client.GetJoinedGroups(ctx); err == nil {
+		for _, group := range groups {
+			if group.Name != "" {
+				names[group.JID.String()] = group.Name
+			}
+		}
+	}
+	if contacts, err := w.client.Store.Contacts.GetAllContacts(ctx); err == nil {
+		for jid, contact := range contacts {
+			name := contact.BusinessName
+			if name == "" {
+				name = contact.FullName
+			}
+			if name == "" {
+				name = contact.FirstName
+			}
+			if name == "" {
+				name = contact.PushName
+			}
+			if name != "" {
+				names[jid.String()] = name
+			}
+		}
+	}
+	for id, name := range names {
+		w.mu.Lock()
+		conv, ok := w.convs[id]
+		if ok && conv.Name != name {
+			conv.Name = name
+			w.convs[id] = conv
+		}
+		w.mu.Unlock()
+		if ok && conv.Name == name {
+			w.events <- Event{Kind: EvConv, ConvID: id, Conv: &conv}
+		}
+	}
 }
 
 func (w *WhatsApp) Close()               { w.client.Disconnect(); _ = w.store.Close() }
@@ -195,6 +238,7 @@ func (w *WhatsApp) historySync(sync *events.HistorySync) {
 			w.mu.Unlock()
 		}
 	}
+	go w.refreshNames(context.Background())
 }
 func textOf(m *waE2E.Message) string {
 	if m == nil {
