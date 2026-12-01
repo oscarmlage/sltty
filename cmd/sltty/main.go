@@ -35,6 +35,8 @@ var (
 	logoutTelegram = chat.TelegramLogoutRemote
 	hasTelegram    = chat.HasTelegramSession
 	newTelegram    = func(ctx context.Context) (chat.Backend, error) { return chat.NewTelegram(ctx) }
+	loginWhatsApp  = chat.WhatsAppLogin
+	logoutWhatsApp = chat.WhatsAppLogout
 )
 
 // secret reads a password without echo when stdin is a terminal.
@@ -49,10 +51,10 @@ func secret(prompt string) (string, error) {
 	return s[:max(0, len(s)-1)], err
 }
 
-// service splits an optional "slack" or "telegram" off a sub-command's
-// arguments; Slack when none is given.
+// service splits an optional service name off a sub-command's arguments;
+// Slack when none is given.
 func service(args []string) (string, []string) {
-	if len(args) > 0 && (args[0] == "slack" || args[0] == "telegram") {
+	if len(args) > 0 && (args[0] == "slack" || args[0] == "telegram" || args[0] == "whatsapp") {
 		return args[0], args[1:]
 	}
 	return "slack", args
@@ -80,7 +82,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 			"       sltty version print the version and the commit it was built from\n"+
 			"       sltty login [slack] [--browser|--desktop]  sign in to Slack through Chrome or Slack Desktop\n"+
 			"       sltty login telegram [--phone]  sign in to Telegram: scan a QR code (or phone number and code)\n"+
-			"       sltty logout [slack|telegram]  end that session and remove it\n"+
+			"       sltty login whatsapp            link WhatsApp with a QR code\n"+
+			"       sltty logout [slack|telegram|whatsapp]  end that session and remove it\n"+
 			"       sltty -demo   use the built-in demo data\n\n"+
 			"Key bindings are read from %s (\"keys\": action → keys).\n\n", config.Path())
 		fs.PrintDefaults()
@@ -96,6 +99,17 @@ func run(args []string, stdout, stderr io.Writer) error {
 		svc, rest := service(fs.Args()[1:])
 		if svc == "telegram" {
 			return telegramLogin(rest, stdout, stderr)
+		}
+		if svc == "whatsapp" {
+			if len(rest) != 0 {
+				return fmt.Errorf("usage: sltty login whatsapp")
+			}
+			name, err := loginWhatsApp(context.Background(), stdout)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(stdout, "linked WhatsApp account %s; session saved at %s\n", name, chat.WhatsAppSessionPath())
+			return nil
 		}
 		loginFlags := flag.NewFlagSet("login", flag.ContinueOnError)
 		loginFlags.SetOutput(stderr)
@@ -123,10 +137,13 @@ func run(args []string, stdout, stderr io.Writer) error {
 	case "logout":
 		svc, rest := service(fs.Args()[1:])
 		if len(rest) != 0 {
-			return fmt.Errorf("usage: sltty logout [slack|telegram]")
+			return fmt.Errorf("usage: sltty logout [slack|telegram|whatsapp]")
 		}
 		if svc == "telegram" {
 			return logoutTelegram(context.Background())
+		}
+		if svc == "whatsapp" {
+			return logoutWhatsApp()
 		}
 		return chat.Logout()
 	case "version":
