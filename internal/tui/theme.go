@@ -82,6 +82,23 @@ var builtinThemes = []struct {
 		SidebarBg: "#ffffff", SidebarText: "#000000", SidebarMuted: "#707579",
 		SidebarSelBg: "#3390ec", SidebarSelFg: "#ffffff", SidebarCursorBg: "#f4f4f5",
 		Badge: "#3390ec", Link: "#3390ec", ReactBg: "#eef4fb", ReactMine: "#cfe3fa"}},
+	// whatsapp follows WhatsApp Desktop's dark mode: a near-black green-grey
+	// chat list, slate selection and WhatsApp's green for accents.
+	{"whatsapp", Theme{Layout: layoutSlack,
+		Background: "#0b141a", Surface: "#202c33", Text: "#e9edef", TextMuted: "#8696a0",
+		Primary: "#00a884", Accent: "#25d366", Warning: "#ffd279", Error: "#ea0038", Border: "#222d34",
+		Selection: "#182229", Username: "#06cf9c", Me: "#25d366",
+		SidebarBg: "#111b21", SidebarText: "#e9edef", SidebarMuted: "#8696a0",
+		SidebarSelBg: "#2a3942", SidebarSelFg: "#ffffff", SidebarCursorBg: "#202c33",
+		Badge: "#00a884", Link: "#53bdeb", ReactBg: "#202c33", ReactMine: "#005c4b"}},
+	// whatsapp light follows WhatsApp's day theme: white list, green accents.
+	{"whatsapp light", Theme{Layout: layoutSlack,
+		Background: "#efeae2", Surface: "#f0f2f5", Text: "#111b21", TextMuted: "#667781",
+		Primary: "#00a884", Accent: "#25d366", Warning: "#d9840d", Error: "#ea0038", Border: "#d1d7db",
+		Selection: "#e4ddd3", Username: "#008069", Me: "#1fa855",
+		SidebarBg: "#ffffff", SidebarText: "#111b21", SidebarMuted: "#667781",
+		SidebarSelBg: "#f0f2f5", SidebarSelFg: "#111b21", SidebarCursorBg: "#f7f8fa",
+		Badge: "#25d366", Link: "#027eb5", ReactBg: "#ffffff", ReactMine: "#d9fdd3"}},
 	{"terminal", Theme{Layout: layoutPanels,
 		Text: "#d0d0d0", TextMuted: "#808080", Primary: "#5f5fd7", Accent: "#00d787", Warning: "#ffaf00", Error: "#ff005f",
 		Border: "#444444", Surface: "#262626", Selection: "#303030"}},

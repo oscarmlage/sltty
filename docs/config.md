@@ -24,11 +24,13 @@ actions on one key, and bad colors are errors at start-up.
 
 ## Accounts and tabs
 
-Slack and Telegram run side by side in one sltty, each account in a tab.
-Every service with a saved session opens (`sltty login` for Slack,
-`sltty login telegram` for Telegram); `"accounts": ["telegram", "slack"]`
-in the config chooses which and in what order. With a single account there
-is no tab bar.
+Slack, Telegram and WhatsApp run side by side in one sltty, each account in a
+tab. Every service with a saved session opens (`sltty login` for Slack,
+`sltty login telegram` for Telegram, `sltty login whatsapp` for WhatsApp);
+`"accounts": ["telegram", "slack", "whatsapp"]` in the config chooses which
+and in what order. With a single account there is no tab bar. Without any
+linked account, the built-in demo opens all three service tabs so their
+layouts and themes can be tried.
 
 The tab bar on top shows each account and its unread count (muted chats
 aside): the active tab filled with its theme's main color, the others in
@@ -36,20 +38,21 @@ their own sidebar color. `1`…`9` open a tab (`alt+1`…`alt+9` also while writ
 next / previous one, and a click on a tab opens it. They are keybindings like
 any other (`account_1`…`account_9`, `next_account`, `previous_account`), e.g.
 `"keys": { "account_1": ["f1"], "account_2": ["f2"] }`. Accounts in the
-background keep working: Telegram's live updates and every unread count
-stay current.
+background keep working: Telegram's and WhatsApp's live updates and every
+unread count stay current.
 
 Each account has its own theme and layout: pick one with `T` (or `;`)
 while in its tab and it is kept for that account. Without one saved, an
-account takes the config's `theme`, and Telegram the `telegram` theme when
-the config sets none. A theme with a background (all but `aubergine` and
+account takes the config's `theme`; Telegram and WhatsApp use their
+`telegram` and `whatsapp` themes when the config sets none. A theme with a background (all but `aubergine` and
 `terminal`) makes it the terminal's own while sltty runs, and puts the
 terminal's back on quit; terminals that cannot change it (OSC 11) keep
 theirs. The other settings (clock, images, sizes, reading,
 history cache) are one set for all the accounts. Searches, the switcher, drafts, sections
 and the history cache belong to each account: `ctrl+f` searches the
 account in front. `sections` in the config apply to Slack; Telegram keeps
-its own folders (Archived starts folded).
+its own folders (Archived starts folded), and WhatsApp keeps its pinned and
+archived chats.
 
 ## Command line, settings, help
 
@@ -110,7 +113,7 @@ patterns only sets whether that built-in section starts folded.
 
 ## New messages
 
-Telegram pushes them as they happen. Slack has no live connection here, so
+Telegram and WhatsApp push them as they happen. Slack has no live connection here, so
 sltty asks it every 20 seconds (`"poll_seconds"` in the config; `-1` never)
 for the unread counts, in one cheap call: the sidebar and the tab badges
 follow, the open conversation and thread load their new messages (read at
@@ -124,7 +127,7 @@ opening the laptop a poll that comes much later than due (three intervals
 by the wall clock) reloads everything instead: the full sidebar, the open
 conversation and thread, Threads and Activity, and drops the other
 conversations' history so they are fetched again. `ctrl+r` (`refresh`)
-does the same at any moment, for the account on screen, Telegram included.
+does the same at any moment, for the account on screen, including Telegram and WhatsApp.
 
 `history_cache_ttl` is an opt-in local cache of the last 100 messages opened
 in each channel. It is in minutes (`0` disables it); expired entries are deleted.

@@ -24,6 +24,7 @@ type Fake struct {
 	replies   map[string][]Message // by conversation + "/" + root ts
 	seq       int
 	now       func() time.Time
+	workspace string
 	uploads   map[string][]byte // file ID → what was uploaded
 }
 
@@ -50,7 +51,13 @@ func fakeReactionUsers(n int) []string {
 // NewFake returns a Fake with a few demo conversations. Messages start
 // yesterday afternoon, so the day separators show.
 func NewFake() *Fake {
-	f := &Fake{msgs: map[string][]Message{}, replies: map[string][]Message{}, now: time.Now}
+	return NewFakeNamed("sltty (demo)")
+}
+
+// NewFakeNamed returns the built-in demo data under a service-specific tab
+// name. It lets the no-network demo show each service as a separate account.
+func NewFakeNamed(workspace string) *Fake {
+	f := &Fake{msgs: map[string][]Message{}, replies: map[string][]Message{}, now: time.Now, workspace: workspace}
 	defer f.scriptReactions()
 	y := time.Now().AddDate(0, 0, -1)
 	yesterday := time.Date(y.Year(), y.Month(), y.Day(), 16, 0, 0, 0, time.Local)
@@ -154,6 +161,18 @@ func NewFake() *Fake {
 	return f
 }
 
+// NewTelegramDemo returns the no-network Telegram account used by the demo.
+func NewTelegramDemo() *Fake { return NewFakeNamed("Telegram (demo)") }
+
+// whatsappDemo is the no-network WhatsApp account. It has the shared sample
+// conversations but declares WhatsApp's lack of threads to the TUI.
+type whatsappDemo struct{ *Fake }
+
+func (whatsappDemo) NoThreadsView() {}
+
+// NewWhatsAppDemo returns the no-network WhatsApp account used by the demo.
+func NewWhatsAppDemo() Backend { return whatsappDemo{NewFakeNamed("WhatsApp (demo)")} }
+
 func (f *Fake) has(id string) bool {
 	for _, c := range f.convs {
 		if c.ID == id {
@@ -175,7 +194,7 @@ func (f *Fake) SetPresence(context.Context, bool) error { return nil }
 func (f *Fake) SetSnooze(context.Context, int) error    { return nil }
 
 func (f *Fake) Me() string        { return "you" }
-func (f *Fake) Workspace() string { return "sltty (demo)" }
+func (f *Fake) Workspace() string { return f.workspace }
 
 func (f *Fake) Conversations(context.Context) ([]Conversation, error) {
 	f.mu.Lock()

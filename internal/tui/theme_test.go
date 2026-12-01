@@ -177,3 +177,37 @@ func TestAccountNameDropsTheUsername(t *testing.T) {
 		}
 	}
 }
+
+func TestWhatsAppThemesAreGreen(t *testing.T) {
+	ts, err := loadThemes(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"whatsapp", "whatsapp light"} {
+		th, err := ts.get(name, "")
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		if th.Primary != "#00a884" || th.Layout != layoutSlack {
+			t.Errorf("%s: primary %q layout %q", name, th.Primary, th.Layout)
+		}
+	}
+}
+
+func TestEveryAccountTabHasItsOwnColor(t *testing.T) {
+	ts, err := loadThemes(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"aubergine", "telegram", "whatsapp"} {
+		th, _ := ts.get(name, "")
+		bar := cmpOr(th.Surface, "#262626")
+		tint := th.SidebarBg
+		if tint == "" || chroma(tint) < 32 {
+			tint = mix(bar, th.Primary, 0.3)
+		}
+		if chroma(tint) < 24 {
+			t.Errorf("%s: inactive tab %s is not recognizable", name, tint)
+		}
+	}
+}

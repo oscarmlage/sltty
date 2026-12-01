@@ -265,6 +265,8 @@ func (m *model) serviceName() string {
 		return "Telegram"
 	case *chat.Slack:
 		return "Slack"
+	case *chat.WhatsApp:
+		return "WhatsApp"
 	}
 	return "The chat service"
 }
@@ -273,6 +275,9 @@ func (m *model) serviceName() string {
 func (m *model) reactHint() string {
 	if _, ok := m.backend.(*chat.Telegram); ok {
 		return "emoji name (Telegram allows a set of reactions per chat)"
+	}
+	if _, ok := m.backend.(*chat.WhatsApp); ok {
+		return "emoji name: any emoji"
 	}
 	return "emoji name: any of Slack's or the workspace's"
 }
@@ -315,6 +320,12 @@ func accountName(workspace string) string {
 	return name
 }
 
+// chroma is how colorful a color is: its strongest channel minus its weakest.
+func chroma(hex string) int {
+	r, g, b := rgb(hex)
+	return max(r, g, b) - min(r, g, b)
+}
+
 // tab is one account's tab: its number and name in its own theme's colors,
 // filled when active, tinted otherwise, with its unread count as a badge.
 func (a *app) tab(i int) string {
@@ -326,8 +337,14 @@ func (a *app) tab(i int) string {
 	if i == a.active {
 		style = lipgloss.NewStyle().Background(lipgloss.Color(t.Primary)).Foreground(lipgloss.Color(onColor(t.Primary))).Bold(true)
 	} else {
-		// Inactive: the account's sidebar color, so each tab is recognizable.
-		tint := cmpOr(t.SidebarBg, mix(bar, t.Primary, 0.22))
+		// Inactive: the account's own color, so each tab is recognizable. Its
+		// sidebar color when that is a real color (Slack's aubergine); else
+		// its accent blended into the bar (Telegram's blue, WhatsApp's green),
+		// as a near-black or white sidebar would not tell accounts apart.
+		tint := t.SidebarBg
+		if tint == "" || chroma(tint) < 32 {
+			tint = mix(bar, t.Primary, 0.3)
+		}
 		style = lipgloss.NewStyle().Background(lipgloss.Color(tint)).Foreground(lipgloss.Color(cmpOr(t.SidebarText, t.Text)))
 	}
 	out := style.Render(label)

@@ -71,6 +71,13 @@ func (m *model) live(e chat.Event) tea.Cmd {
 		if e.Conv != nil {
 			m.convChanged(*e.Conv)
 		}
+		// Conversations that arrive after the first list (WhatsApp's history
+		// sync) may include the one already open, which nothing else loads.
+		if c := m.current(); c != nil && m.view == sideConv {
+			if _, ok := m.history[c.ID]; !ok {
+				return m.loadHistory(c.ID)
+			}
+		}
 	case chat.EvPresence:
 		for i := range m.convs {
 			if m.convs[i].ID == e.ConvID {

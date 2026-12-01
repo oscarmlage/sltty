@@ -2,7 +2,7 @@
 
 ```text
 cmd/sltty            flag parsing and sub-commands (login, logout, keys, config)
-internal/chat        the Backend interface, the in-memory Fake, the Slack and Telegram backends
+internal/chat        the Backend interface, the in-memory Fake, and the Slack, Telegram and WhatsApp backends
 internal/tui         the Bubble Tea model, views, pickers, keymap, themes, images
 internal/config      the JSON config file and its reference
 internal/uistate     small UI preferences (state.json), separate from config
@@ -17,8 +17,11 @@ docs/assets/demo     the tapes and GIFs used in the README
 
 `chat.Backend` is all the TUI knows about a chat service. `Fake` implements it
 with made-up data (demo mode); `Slack` implements it with Slack's web API and
-`Telegram` with MTProto (gotd/td). What only some services do is an optional
-interface the TUI looks for: `Live` (pushed events: Telegram), `Typer`
+`Telegram` with MTProto ([gotd/td](https://github.com/gotd/td)), and
+`WhatsApp` as a linked device
+([whatsmeow](https://github.com/tulir/whatsmeow)). What only some services do
+is an optional interface the TUI looks
+for: `Live` (pushed events: Telegram and WhatsApp), `Typer`
 (typing notifications) and `Threadless` (no Threads view).
 
 | File | Contents |
@@ -37,6 +40,10 @@ interface the TUI looks for: `Live` (pushed events: Telegram), `Typer`
 | `telegram_limit.go` | pacing under Telegram's rate limits, FLOOD_WAIT |
 | `telegram_login.go` | `sltty login telegram` (QR code or phone, 2FA) and `logout telegram` |
 | `telegram_app.go` | the built-in api_id/api_hash |
+| `whatsapp.go` | linked-device login, session paths and logout |
+| `whatsapp_backend.go` | WhatsApp's backend, events, history sync, messages and media |
+| `whatsapp_cache.go` | the private SQLite cache of WhatsApp conversations and messages |
+| `whatsapp_convert.go` | WhatsApp protobuf messages to visible text, files and reply quotes |
 | `sanitize.go` | control-character stripping for everything Slack sends |
 | `session_store.go` | where the session lives, load/save/logout |
 | `login_browser.go` | `login --browser` (Chrome + DevTools Protocol) |

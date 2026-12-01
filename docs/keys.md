@@ -4,8 +4,9 @@ Every binding lives in one table and can be changed in the config file (see [con
 `sltty keys` prints them all as a config file to start from; `?` shows them as configured.
 
 Highlights: `j/k` move everywhere (chats, messages, thread, the lists of
-`ctrl+k` / `ctrl+f` / `r` / `T`), `h/l` panes, `enter` opens a thread (on Telegram it
-replies to the message, quoting it in the chat; `t` opens its thread), `R`
+`ctrl+k` / `ctrl+f` / `r` / `T`), `h/l` panes, `enter` opens a thread (on Telegram or
+WhatsApp it replies to the message, quoting it in the chat; `t` opens a
+Telegram thread), `R`
 shows who reacted (tabs by emoji), `r` reacts (the usual few; typing finds any of Slack's
 emoji and the workspace's own, as in slk), `ctrl+e` while writing opens an emoji picker (including Slack workspace emoji), and `:who` lists the open channel's members where the service permits it (Slack, and Telegram groups), `y` copies the selected message, while in `o`'s link list it copies the selected URL; `L` (or `:link`) copies Slack's shareable link to the selected message; `o` lists the message's links and opens one with a hint key (`a s d f…`
 or `1`-`9`, no mouse needed; with a single link `o o` opens it; it uses `open` / `xdg-open`), `v` opens the message's picture
@@ -37,9 +38,9 @@ Files: drop one on the terminal (Ghostty, kitty, iTerm2 and WezTerm paste
 its path) or `ctrl+v` while writing (a picture in the clipboard, a
 screenshot, or a file copied in the Finder; with neither it pastes the
 text as always), or `:attach [path]`. The composer shows `📎 name`, `enter`
-sends it with what you wrote as its caption (on Telegram a picture goes as
-a photo, anything else as a file; `enter` on a message to reply works
-too), `:detach` drops it. Up to 50 MB; reading pictures from the
+sends it with what you wrote as its caption (on Telegram or WhatsApp a picture
+goes as a photo, anything else as a file; `enter` on a message to reply works
+too), `:detach` drops it. Up to 50 MB (64 MB on WhatsApp); reading pictures from the
 clipboard on Linux takes `wl-paste` or `xclip`.
 
 `cmd+v` with a picture: the terminal takes `cmd+v` and pastes text, so
@@ -57,7 +58,7 @@ Slack's `in:#channel` / `in:@person` and `from:@person`, highlights the words
 and shows the time on the right. A click picks, the wheel scrolls, a click
 outside closes.
 
-Accounts (with Slack and Telegram signed in; `?` lists them under
+Accounts (with Slack, Telegram and WhatsApp signed in; `?` lists them under
 *Accounts*): `1`…`9` open that tab in NORMAL mode and `alt+1`…`alt+9` from
 anywhere, even while writing (actions `account_1`…`account_9`),
 `g t` / `g T` the next / previous one (`next_account`, `previous_account`);

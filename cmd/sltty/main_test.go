@@ -47,6 +47,9 @@ func TestUsageAndUnknownCommand(t *testing.T) {
 	if _, errOut, err := do(t, "frobnicate"); err == nil || !strings.Contains(err.Error(), "unknown command") || !strings.Contains(errOut, "usage: sltty") {
 		t.Fatalf("unknown command: %v\n%s", err, errOut)
 	}
+	if _, help, err := do(t, "-h"); err != nil || !strings.Contains(help, "login whatsapp") || !strings.Contains(help, "logout [slack|telegram|whatsapp]") {
+		t.Fatalf("help must document WhatsApp: %v\n%s", err, help)
+	}
 	if _, _, err := do(t, "-h"); err != nil {
 		t.Fatalf("-h is not an error: %v", err)
 	}
@@ -118,6 +121,26 @@ func captureTUI(t *testing.T) *captured {
 	}
 	t.Cleanup(func() { runTUI = old })
 	return got
+}
+
+func TestDemoHasEveryServiceAndTheme(t *testing.T) {
+	sandbox(t)
+	got := captureTUI(t)
+	if _, _, err := do(t, "-demo"); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.accounts) != 3 {
+		t.Fatalf("demo accounts: %+v", got.accounts)
+	}
+	want := [][2]string{{"Slack (demo)", ""}, {"Telegram (demo)", "telegram"}, {"WhatsApp (demo)", "whatsapp"}}
+	for i, a := range got.accounts {
+		if a.Backend.Workspace() != want[i][0] || a.Theme != want[i][1] {
+			t.Errorf("account %d: workspace %q theme %q, want %q", i, a.Backend.Workspace(), a.Theme, want[i])
+		}
+	}
+	if _, ok := got.accounts[2].Backend.(chat.Threadless); !ok {
+		t.Fatal("the WhatsApp demo must not offer Threads")
+	}
 }
 
 func TestRunsTheDemoByDefault(t *testing.T) {

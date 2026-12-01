@@ -4,9 +4,9 @@
 [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/oscarmlage/sltty/badges/coverage.json)](https://github.com/oscarmlage/sltty/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Keyboard-first Slack and Telegram client for the terminal: the chat list and
+Keyboard-first Slack, Telegram and WhatsApp client for the terminal: the chat list and
 the open chat side by side, with a draggable divider and vim-like modes. Each
-account (a Slack workspace, Telegram) opens in its own tab, with its own
+account (a Slack workspace, Telegram, WhatsApp) opens in its own tab, with its own
 theme and one set of the other settings for all of them.
 
 ![sltty demo](docs/assets/demo/hero.gif)
@@ -17,10 +17,13 @@ that uses your browser session; read the
 [security model](docs/slack-session.md) before using it. `sltty login
 telegram` signs in to Telegram with its public client API (MTProto, as
 Telegram Desktop does); see [the Telegram session](docs/telegram-session.md).
+`sltty login whatsapp` links WhatsApp as a linked device with a QR code. It is
+*unofficial* and can get an account restricted; read
+[the WhatsApp session](docs/whatsapp-session.md) first.
 
 **Disclaimer:** sltty is unofficial and is not affiliated with, endorsed by,
 or sponsored by Slack Technologies, LLC. “Slack” is a trademark of Slack
-Technologies, LLC. It is not affiliated with Telegram either.
+Technologies, LLC. It is not affiliated with Telegram or WhatsApp either.
 
 ## Install
 
@@ -52,6 +55,7 @@ Terminals: any with truecolor. Pictures use the kitty graphics protocol
 make run ARGS=-demo     # build and open it with the built-in demo data
 sltty login             # optional: connect to Slack (see docs/slack-session.md)
 sltty login telegram    # optional: connect to Telegram (see docs/telegram-session.md)
+sltty login whatsapp    # optional: link WhatsApp (see docs/whatsapp-session.md)
 sltty                   # demo without a saved session; a tab per signed-in account
 ```
 
@@ -66,7 +70,8 @@ sltty config                        list what the config file takes
 sltty version                       the version and the commit it was built from (also :version)
 sltty login [slack] [--browser|--desktop]  sign in to Slack through Chrome or Slack Desktop
 sltty login telegram [--phone]      sign in to Telegram: a QR code (or phone and code)
-sltty logout [slack|telegram]       end that session and remove it
+sltty login whatsapp                link WhatsApp with a QR code
+sltty logout [slack|telegram|whatsapp]  end that session and remove it
 ```
 
 `-config` selects the JSON config file; `-demo` ignores every saved session.
@@ -81,7 +86,7 @@ Two layouts, any theme in either:
   composers (ideas from slk).
 
 Built-in themes: aubergine (slack layout), terminal, dracula, nord, slk, tokyo
-night, gruvbox, catppuccin, solarized, light, telegram, telegram light. `T` picks one with a live
+night, gruvbox, catppuccin, solarized, light, telegram, telegram light, whatsapp, whatsapp light. `T` picks one with a live
 preview; layout switches from Settings or `:layout`.
 
 ## More demos
@@ -97,6 +102,7 @@ themes, sidebar sections, pictures, command line) are in
   sidebar sections, messages, images and custom emoji
 - [Slack session and security model](docs/slack-session.md)
 - [Telegram session and security model](docs/telegram-session.md)
+- [WhatsApp session and security model](docs/whatsapp-session.md)
 - [Architecture](docs/architecture.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 

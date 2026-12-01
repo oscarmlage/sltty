@@ -17,10 +17,13 @@ import (
 	"github.com/oscarmlage/sltty/internal/uistate"
 )
 
-// Account is one chat service in a tab: its backend and its own sidebar
-// sections (config patterns; none keeps the service's own sections).
+// Account is one chat service in a tab: its backend, optional default theme,
+// and its own sidebar sections (config patterns; none keeps the service's own
+// sections). Theme is used by built-in demo accounts; real services select
+// theirs from their backend type.
 type Account struct {
 	Backend  chat.Backend
+	Theme    string
 	Sections []Section
 }
 
@@ -110,13 +113,19 @@ func RunAccounts(accounts []Account, opts Options) error {
 		return err
 	}
 	// Each account has its own theme and layout: the one it saved, else the
-	// config's, else its service's (Telegram's for Telegram).
+	// config's, else its service's (Telegram's for Telegram, WhatsApp's for WhatsApp).
 	themes := make([][2]string, len(accounts))
 	for i, a := range accounts {
 		name, layout := cfgTheme, cfgLayout
+		if name == "" && a.Theme != "" {
+			name = a.Theme
+		}
 		if name == "" {
-			if _, ok := a.Backend.(*chat.Telegram); ok {
+			switch a.Backend.(type) {
+			case *chat.Telegram:
 				name = "telegram"
+			case *chat.WhatsApp:
+				name = "whatsapp"
 			}
 		}
 		if saved, ok := state.Workspaces[a.Backend.Workspace()]; ok && stateErr == nil && opts.StatePath != "" {

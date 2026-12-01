@@ -1,6 +1,7 @@
-// Command sltty is a keyboard-first chat client for the terminal: Slack and
-// Telegram, each account in a tab. It uses demo data until a session is
-// saved with `sltty login` (Slack) or `sltty login telegram`.
+// Command sltty is a keyboard-first chat client for the terminal: Slack,
+// Telegram and WhatsApp, each account in a tab. It uses demo data until a
+// session is saved with `sltty login`, `sltty login telegram` or
+// `sltty login whatsapp`.
 package main
 
 import (
@@ -192,10 +193,14 @@ func run(args []string, stdout, stderr io.Writer) error {
 
 // connect opens the accounts to show, in order: the services of the
 // config's "accounts" (all with a saved session when it has none), or the
-// demo when there is none. Config sections only apply to Slack: Telegram
-// brings its own folders.
+// demo when there is none. Config sections only apply to Slack; Telegram
+// brings its own folders and WhatsApp its pinned and archived chats.
 func connect(demo bool, wanted []string, sections []tui.Section, stderr io.Writer) ([]tui.Account, error) {
-	fake := []tui.Account{{Backend: chat.NewFake(), Sections: sections}}
+	fake := []tui.Account{
+		{Backend: chat.NewFakeNamed("Slack (demo)"), Sections: sections},
+		{Backend: chat.NewTelegramDemo(), Theme: "telegram"},
+		{Backend: chat.NewWhatsAppDemo(), Theme: "whatsapp"},
+	}
 	if demo {
 		return fake, nil
 	}
