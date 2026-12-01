@@ -61,10 +61,37 @@ def send(text):
                    check=True, stdout=subprocess.DEVNULL)
 
 
-def bounds(title):
+def capture_duration(steps):
+    # One second before the tape begins, the tape itself, then its tail.
+    total = 1.8
+    for kind, value in steps:
+        if kind == "sleep":
+            total += value
+        elif kind == "key":
+            total += 0.25 if value == "\x1b" else 0.1
+        else:
+            total += len(value) * 0.045
+    return total + 1
+
+
+def kitty_window_id():
+    # kitty knows the macOS window number even when CoreGraphics does not
+    # expose its title (which happens with some title-bar configurations).
+    r = subprocess.run(["kitty", "@", "--to", "unix:" + SOCK, "ls"], capture_output=True, text=True)
+    if r.returncode:
+        return None
+    try:
+        return json.loads(r.stdout)[0]["os_window_id"]
+    except (IndexError, KeyError, json.JSONDecodeError):
+        return None
+
+
+def bounds(title, window_id=None):
+    by_id = f"w.kCGWindowNumber=={window_id}" if window_id else "false"
     js = f'''ObjC.import("CoreGraphics");
 var l=ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1,0)));
-var w=l.filter(w=>w.kCGWindowName==="{title}")[0];
+var w=l.find(w=>{by_id}) || l.find(w=>w.kCGWindowName==="{title}") ||
+    l.find(w=>w.kCGWindowLayer==0 && String(w.kCGWindowOwnerName).toLowerCase()==="kitty" && Math.abs(w.kCGWindowBounds.Width-{W})<10);
 w?JSON.stringify(w.kCGWindowBounds):""'''
     r = subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True).stdout.strip()
     return json.loads(r) if r else None
@@ -91,7 +118,7 @@ def record(tape):
         b = None
         for _ in range(50):
             time.sleep(0.2)
-            b = bounds(title)
+            b = bounds(title, kitty_window_id())
             if b:
                 break
         if not b:
@@ -109,7 +136,7 @@ def record(tape):
         raw = os.path.join(tmp, "cap.mp4")
         ff = subprocess.Popen(
             ["ffmpeg", "-v", "error", "-y", "-f", "avfoundation", "-framerate", "30", "-capture_cursor", "0",
-             "-i", "5:none", "-vf", f"crop={w}:{h}:{x}:{y}", "-c:v", "libx264", "-preset", "ultrafast",
+             "-i", "5:none", "-t", f"{capture_duration(steps):.2f}", "-vf", f"crop={w}:{h}:{x}:{y}", "-c:v", "libx264", "-preset", "ultrafast",
              "-crf", "16", "-pix_fmt", "yuv420p", raw],
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1.0)
@@ -125,7 +152,9 @@ def record(tape):
                     send(ch)
                     time.sleep(0.045)
         time.sleep(0.8)
-        ff.stdin.write(b"q"); ff.stdin.flush(); ff.wait(timeout=60)
+        # -t stops avfoundation cleanly; its interactive `q` is unreliable
+        # when ffmpeg's stdin is a pipe.
+        ff.wait(timeout=60)
         pal = os.path.join(tmp, "pal.png")
         vf = f"fps={FPS},scale={GIF_W}:-1:flags=lanczos"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-vf", vf + ",palettegen=stats_mode=diff", pal], check=True)
