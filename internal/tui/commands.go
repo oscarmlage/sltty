@@ -380,6 +380,11 @@ func (m *model) setSnooze(minutes int) tea.Cmd {
 // noteConnection follows the backend replies: any error marks the
 // connection down until the next reply that worked.
 func (m *model) noteConnection(msg tea.Msg) {
+	// A picture that did not load (expired, not an image) says nothing
+	// about the connection.
+	if _, ok := msg.(pictureMsg); ok {
+		return
+	}
 	v := reflect.ValueOf(msg)
 	if v.Kind() != reflect.Struct {
 		return

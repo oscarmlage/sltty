@@ -2,6 +2,7 @@ package tui
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -158,5 +159,13 @@ func TestThemeBackgroundIsTheTerminals(t *testing.T) {
 	m.setTheme(defaultTheme, "")
 	if v := m.View(); v.BackgroundColor != nil || v.ForegroundColor != nil {
 		t.Fatal("aubergine must not change the terminal's colors")
+	}
+}
+
+func TestFailedPictureDoesNotMeanOffline(t *testing.T) {
+	m := &model{connected: true}
+	m.noteConnection(pictureMsg{id: "x", err: errors.New("no preview")})
+	if !m.connected || m.replied {
+		t.Fatal("a picture that did not load must not mark the connection down")
 	}
 }
