@@ -119,3 +119,28 @@ func TestKeysSheetSearch(t *testing.T) {
 		t.Fatal("esc did not close")
 	}
 }
+
+func TestSettingsArrowsChangeBothWays(t *testing.T) {
+	m := newTest(t)
+	press(m, ";")
+	was := m.themeName
+	press(m, "right")
+	next := m.themeName
+	if next == was {
+		t.Fatal("→ on Theme did not switch it")
+	}
+	press(m, "left")
+	if m.themeName != was {
+		t.Fatalf("← went to %q, want %q", m.themeName, was)
+	}
+	press(m, "j", "j", "j", "j", "j", "j", "j") // composer
+	rows := m.inputRows
+	press(m, "right")
+	if m.inputRows != rows+1 {
+		t.Fatalf("→ on the composer: %d rows, want %d", m.inputRows, rows+1)
+	}
+	press(m, "left")
+	if m.inputRows != rows {
+		t.Fatalf("← on the composer: %d rows, want %d", m.inputRows, rows)
+	}
+}

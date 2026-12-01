@@ -53,7 +53,7 @@ func (m *model) settingsAction(a action) tea.Cmd {
 		s.cursor = 0
 	case actBottom:
 		s.cursor = setCount - 1
-	case actFocusRight, actGrow:
+	case actFocusRight, actOpenRight, actGrow:
 		m.changeSetting(1)
 	case actFocusLeft, actShrink:
 		m.changeSetting(-1)
