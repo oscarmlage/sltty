@@ -67,6 +67,11 @@ func TestConvertMessage(t *testing.T) {
 	if len(got.Reactions) != 1 || got.Reactions[0].Emoji != "👍" || !got.Reactions[0].Mine || got.Reactions[0].Count != 2 {
 		t.Fatalf("reactions: %+v", got.Reactions)
 	}
+	fwd := &tg.Message{ID: 11, FromID: &tg.PeerUser{UserID: 2}, PeerID: &tg.PeerChat{ChatID: 3}, Message: "join us"}
+	fwd.SetFwdFrom(tg.MessageFwdHeader{FromName: "Jouse"})
+	if got, _ := tt.convert(fwd, nil); got.Forward != "Jouse" || len(got.Context) != 0 {
+		t.Fatalf("forward: %q, context %q", got.Forward, got.Context)
+	}
 	post := &tg.Message{ID: 5, PeerID: &tg.PeerChannel{ChannelID: 4}, Post: true, Message: "breaking", PostAuthor: "Bob"}
 	if got, _ := tt.convert(post, nil); got.User != "News (Bob)" || got.UserID != "c4" {
 		t.Fatalf("channel post: %+v", got)

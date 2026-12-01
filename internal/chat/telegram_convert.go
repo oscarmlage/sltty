@@ -82,7 +82,7 @@ func (t *Telegram) convertMessage(m *tg.Message, byID map[int]tg.MessageClass) M
 		if from == "" {
 			from = "someone"
 		}
-		out.Context = append(out.Context, "↪ forwarded from "+from)
+		out.Forward = from
 	}
 	if h, ok := m.ReplyTo.(*tg.MessageReplyHeader); ok {
 		// In a forum, every message points at its topic: only a reply

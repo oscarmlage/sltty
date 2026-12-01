@@ -73,3 +73,21 @@ func TestBotMessageReadsAsInSlack(t *testing.T) {
 		}
 	}
 }
+
+func TestForwardedHeaderIsAboveTheText(t *testing.T) {
+	at := time.Date(2026, 1, 2, 15, 25, 0, 0, time.Local)
+	msgs := []chat.Message{{TS: "1", User: "Ana", Text: "Yo estoy en ello", At: at, Forward: "Jouse"}}
+	lines, _ := renderMsgs(msgs, 60, false, "you", at, "", nil, stubArt{})
+	var head, body = -1, -1
+	for i, l := range lines {
+		switch plain := ansi.Strip(l); {
+		case strings.Contains(plain, "Forwarded from Jouse"):
+			head = i
+		case strings.Contains(plain, "Yo estoy en ello"):
+			body = i
+		}
+	}
+	if head < 0 || body < 0 || head >= body {
+		t.Fatalf("the forwarded header should come before the text: %d, %d in %q", head, body, lines)
+	}
+}

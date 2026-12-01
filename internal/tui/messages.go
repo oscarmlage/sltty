@@ -82,6 +82,9 @@ func renderMsgs(msgs []chat.Message, width int, inThread bool, me string, now ti
 		// [label](url) (clickable below) and, for Block Kit messages, the
 		// blocks; Raw is only the markup an edit starts from (for apps, a
 		// one-line fallback).
+		if msg.Forward != "" {
+			lines = append(lines, forwardLine(msg.Forward, body))
+		}
 		if q := msg.Quote; q != nil {
 			lines = append(lines, quoteLines(*q, me, body)...)
 		}
@@ -313,4 +316,10 @@ func quoteLines(q chat.Quote, me string, w int) []string {
 		who = meStyle
 	}
 	return []string{bar + " " + who.Render(ansi.Truncate(q.Who, room, "…")), bar + " " + dimStyle.Render(text)}
+}
+
+// forwardLine is the header of a forwarded message, above its text as
+// Telegram draws it: "Forwarded from" and who wrote it, in the link colour.
+func forwardLine(from string, w int) string {
+	return linkStyle.Render(ansi.Truncate("↪ Forwarded from "+from, max(1, w), "…"))
 }

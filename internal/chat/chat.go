@@ -110,6 +110,9 @@ type Message struct {
 	Context       []string     // the small print under it (Block Kit context)
 	// Quote is the message it answers (a Telegram reply), drawn above it.
 	Quote *Quote
+	// Forward is who a forwarded message came from, drawn above it
+	// ("Forwarded from …"), as Telegram does.
+	Forward string
 }
 
 // Quote is a message another one answers: who wrote it and its beginning.
