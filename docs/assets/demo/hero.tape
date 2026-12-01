@@ -7,8 +7,17 @@ Enter
 Sleep 1.5s
 Show
 
-# Messages, with pictures and avatars.
+# The built-in demo has a tab for Slack, Telegram and WhatsApp, each with
+# its service theme. Return to Slack for the rest of the tour.
 Sleep 1s
+Type "2"
+Sleep 1.4s
+Type "3"
+Sleep 1.4s
+Type "1"
+Sleep 900ms
+
+# Messages, with pictures and avatars.
 Type "l"
 Sleep 500ms
 Type "kk"

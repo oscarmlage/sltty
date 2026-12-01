@@ -4,7 +4,7 @@ Recorded against the built-in demo data (`make demo`, see [`scripts/record-demo.
 
 ## hero
 
-Everything in one take. [`hero.tape`](hero.tape)
+Everything in one take, including the Slack, Telegram and WhatsApp demo tabs. [`hero.tape`](hero.tape)
 
 ![hero](hero.gif)
 
