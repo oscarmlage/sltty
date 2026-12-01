@@ -169,3 +169,11 @@ func TestFailedPictureDoesNotMeanOffline(t *testing.T) {
 		t.Fatal("a picture that did not load must not mark the connection down")
 	}
 }
+
+func TestAccountNameDropsTheUsername(t *testing.T) {
+	for in, want := range map[string]string{"Telegram · @oscarmlage": "Telegram", "Flywire": "Flywire", "WhatsApp": "WhatsApp"} {
+		if got := accountName(in); got != want {
+			t.Errorf("accountName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

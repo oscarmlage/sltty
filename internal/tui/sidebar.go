@@ -382,7 +382,7 @@ func (m *model) sidebar(w, rows int) []string {
 		row  int
 	}
 	cur := m.sideCurrent()
-	all := []entry{{sbTitle.Render(" " + m.backend.Workspace()), rowNone}, {"", rowNone}}
+	all := []entry{{sbTitle.Render(" " + accountName(m.backend.Workspace())), rowNone}, {"", rowNone}}
 	cursorLine := 0
 	add := func(text string, row int, selected bool) {
 		if selected {

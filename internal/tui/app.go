@@ -308,13 +308,20 @@ func onColor(hex string) string {
 	return "#ffffff"
 }
 
+// accountName is how an account is titled on its tab and sidebar: the service
+// or workspace, without the "· @user" a service adds to tell accounts apart.
+func accountName(workspace string) string {
+	name, _, _ := strings.Cut(workspace, " · ")
+	return name
+}
+
 // tab is one account's tab: its number and name in its own theme's colors,
 // filled when active, tinted otherwise, with its unread count as a badge.
 func (a *app) tab(i int) string {
 	m := a.tabs[i]
 	t := m.accountTheme()
 	bar := a.barColor()
-	label := fmt.Sprintf(" %d %s ", i+1, m.backend.Workspace())
+	label := fmt.Sprintf(" %d %s ", i+1, accountName(m.backend.Workspace()))
 	var style lipgloss.Style
 	if i == a.active {
 		style = lipgloss.NewStyle().Background(lipgloss.Color(t.Primary)).Foreground(lipgloss.Color(onColor(t.Primary))).Bold(true)
