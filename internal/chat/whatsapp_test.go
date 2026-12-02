@@ -10,6 +10,7 @@ import (
 	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waSyncAction"
+	"go.mau.fi/whatsmeow/proto/waWeb"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
@@ -77,6 +78,39 @@ func TestWhatsAppCacheIsPrivateAndSurvivesRestart(t *testing.T) {
 	hist, _ := w2.History(context.Background(), convs[0].ID)
 	if len(hist) != 1 || hist[0].Text != "hola" || hist[0].User != "Ana" {
 		t.Fatalf("history after restart: %+v", hist)
+	}
+}
+
+func TestHistoryTimestampUsesTheOriginalSendTime(t *testing.T) {
+	sent := time.Date(2026, 12, 1, 20, 23, 0, 0, time.Local)
+	replay := sent.Add(16*time.Hour + 34*time.Minute)
+	web := &waWeb.WebMessageInfo{MessageTimestamp: proto.Uint64(uint64(replay.Unix())), MessageC2STimestamp: proto.Uint64(uint64(sent.Unix()))}
+	if got := historyTimestamp(web); !got.Equal(sent) {
+		t.Fatalf("history time %v, want original %v", got, sent)
+	}
+	web.MessageC2STimestamp = nil
+	if got := historyTimestamp(web); !got.Equal(replay) {
+		t.Fatalf("history fallback %v, want %v", got, replay)
+	}
+}
+
+func TestHistoryCorrectsAReplayedMessageTimestamp(t *testing.T) {
+	w, _ := newTestWA(t)
+	ctx := context.Background()
+	w.handle(dmEvent("A1", "34611111111", "hola", false))
+	chat := "34611111111@s.whatsapp.net"
+	old := time.Now().Add(-24 * time.Hour).Truncate(time.Second)
+	fresh, corrected, err := w.cache.putHistoryMsg(ctx, waMsg{Conv: chat, ID: "A1", Sender: chat, Push: "Ana", Text: "hola", At: old})
+	if err != nil || fresh || !corrected {
+		t.Fatalf("history correction fresh=%v corrected=%v err=%v", fresh, corrected, err)
+	}
+	if err := w.cache.syncConvLastAt(ctx, chat); err != nil {
+		t.Fatal(err)
+	}
+	hist, _ := w.History(ctx, chat)
+	conv, ok := w.cache.conv(ctx, chat)
+	if len(hist) != 1 || !hist[0].At.Equal(old) || !ok || !conv.LastAt.Equal(old) {
+		t.Fatalf("corrected history=%+v conversation=%+v", hist, conv)
 	}
 }
 

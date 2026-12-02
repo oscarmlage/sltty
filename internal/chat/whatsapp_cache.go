@@ -198,6 +198,28 @@ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 	return n > 0, nil
 }
 
+// putHistoryMsg inserts history, or corrects the time of a message that first
+// arrived in the replay stream. WhatsApp can replay recent messages before
+// its history blob, stamping that replay with the time it was delivered.
+func (c *waCache) putHistoryMsg(ctx context.Context, m waMsg) (fresh, corrected bool, err error) {
+	fresh, err = c.putMsg(ctx, m)
+	if err != nil || fresh {
+		return fresh, false, err
+	}
+	res, err := c.db.ExecContext(ctx, `UPDATE msgs SET at=? WHERE conv=? AND id=? AND at<>?`, m.At.UnixMilli(), m.Conv, m.ID, m.At.UnixMilli())
+	if err != nil {
+		return false, false, err
+	}
+	n, _ := res.RowsAffected()
+	return false, n != 0, nil
+}
+
+// syncConvLastAt makes a conversation follow corrected history timestamps.
+func (c *waCache) syncConvLastAt(ctx context.Context, id string) error {
+	_, err := c.db.ExecContext(ctx, `UPDATE convs SET last_at=COALESCE((SELECT MAX(at) FROM msgs WHERE conv=?), last_at) WHERE id=?`, id, id)
+	return err
+}
+
 const msgCols = `conv,id,sender,push,mine,text,at,edited,quote_who,quote_text,files,reacts,raw,read`
 
 func scanMsg(r scanner) (waMsg, error) {

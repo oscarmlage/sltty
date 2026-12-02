@@ -18,6 +18,7 @@ import (
 	"github.com/oscarmlage/sltty/internal/diag"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/proto/waWeb"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
@@ -952,7 +953,7 @@ func (w *WhatsApp) historySync(ctx context.Context, sync *events.HistorySync) {
 				continue
 			}
 			key := web.GetKey()
-			at := time.Unix(int64(web.GetMessageTimestamp()), 0)
+			at := historyTimestamp(web)
 			sender := chat
 			if key.GetParticipant() != "" {
 				sender = userKey(key.GetParticipant())
@@ -970,8 +971,12 @@ func (w *WhatsApp) historySync(ctx context.Context, sync *events.HistorySync) {
 			if m.At.After(last) {
 				last = m.At
 			}
-			if _, err := w.cache.putMsg(ctx, m); err != nil {
+			_, corrected, err := w.cache.putHistoryMsg(ctx, m)
+			if err != nil {
 				continue
+			}
+			if corrected {
+				w.emit(Event{Kind: EvEdited, ConvID: chat, Msg: w.message(m)})
 			}
 		}
 		if last.IsZero() && src.GetConversationTimestamp() > 0 {
@@ -986,6 +991,9 @@ func (w *WhatsApp) historySync(ctx context.Context, sync *events.HistorySync) {
 			Muted: src.GetMuteEndTime() > 0, Pinned: src.GetPinned() > 0, Archived: src.GetArchived()}); err != nil {
 			continue
 		}
+		if err := w.cache.syncConvLastAt(ctx, chat); err != nil {
+			continue
+		}
 		if existed {
 			continue
 		}
@@ -994,4 +1002,15 @@ func (w *WhatsApp) historySync(ctx context.Context, sync *events.HistorySync) {
 		w.emit(Event{Kind: EvConv, ConvID: chat, Conv: &v})
 	}
 	go w.refreshNames(ctx)
+}
+
+// historyTimestamp prefers WhatsApp's client-to-server timestamp. During a
+// linked-device history replay, MessageTimestamp can be the replay time for
+// every message rather than when each was actually sent.
+func historyTimestamp(web *waWeb.WebMessageInfo) time.Time {
+	stamp := web.GetMessageC2STimestamp()
+	if stamp == 0 {
+		stamp = web.GetMessageTimestamp()
+	}
+	return time.Unix(int64(stamp), 0)
 }
