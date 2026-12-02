@@ -75,15 +75,27 @@ func (m *model) openViewer(msg *chat.Message, file int) tea.Cmd {
 // hints, within what a placeholder can number.
 // openLocalFile is replaceable in tests. It starts the system's default
 // application and leaves the temporary download for it to read.
-var openLocalFile = func(path string) error {
+var openLocalFile = func(path string, args []string) error {
 	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.Command("open", path)
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", path)
-	default:
-		cmd = exec.Command("xdg-open", path)
+	if len(args) > 0 {
+		expanded, replaced := make([]string, len(args)), false
+		for i, arg := range args {
+			expanded[i] = strings.ReplaceAll(arg, "{file}", path)
+			replaced = replaced || expanded[i] != arg
+		}
+		if !replaced {
+			expanded = append(expanded, path)
+		}
+		cmd = exec.Command(expanded[0], expanded[1:]...)
+	} else {
+		switch runtime.GOOS {
+		case "darwin":
+			cmd = exec.Command("open", path)
+		case "windows":
+			cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", path)
+		default:
+			cmd = exec.Command("xdg-open", path)
+		}
 	}
 	if err := cmd.Start(); err != nil {
 		return err
@@ -92,7 +104,22 @@ var openLocalFile = func(path string) error {
 	return nil
 }
 
-// openAttachment downloads an attachment and hands it to the default app.
+// opener returns the command for an exact MIME type, its major wildcard, or
+// the all-files wildcard. A missing match uses the operating system default.
+func (m *model) opener(mime string) []string {
+	if m.opts.OpenWith == nil {
+		return nil
+	}
+	major, _, _ := strings.Cut(mime, "/")
+	for _, key := range []string{mime, major + "/*", "*/*"} {
+		if args := m.opts.OpenWith[key]; len(args) > 0 {
+			return args
+		}
+	}
+	return nil
+}
+
+// openAttachment downloads an attachment and hands it to the configured app.
 func (m *model) openAttachment(f chat.File) tea.Cmd {
 	m.status = "downloading " + f.Name
 	return m.call(func(ctx context.Context) tea.Msg {
@@ -115,7 +142,7 @@ func (m *model) openAttachment(f chat.File) tea.Cmd {
 		if err != nil {
 			return openedMsg{fmt.Errorf("saving %s: %w", f.Name, err)}
 		}
-		if err = openLocalFile(out.Name()); err != nil {
+		if err = openLocalFile(out.Name(), m.opener(f.Mime)); err != nil {
 			return openedMsg{fmt.Errorf("opening %s: %w", f.Name, err)}
 		}
 		return openedMsg{}

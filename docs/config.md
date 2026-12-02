@@ -11,6 +11,7 @@ Everything here is optional. `sltty config` prints what the config file takes.
   "theme": "nord",
   "layout": "slack",
   "clock": "12h",
+  "open_with": { "audio/*": ["open", "-a", "QuickTime Player", "{file}"] },
   "keys": { "react": ["r", "*"], "normal_mode": ["esc", "ctrl+c", "j j"] },
   "themes": { "mine": { "base": "dracula", "primary": "#ff79c6" } }
 }
@@ -53,6 +54,21 @@ and the history cache belong to each account: `ctrl+f` searches the
 account in front. `sections` in the config apply to Slack; Telegram keeps
 its own folders (Archived starts folded), and WhatsApp keeps its pinned and
 archived chats.
+
+## Opening attachments
+
+`o` on a message lists its links and attachments. Picking an attachment
+ downloads it to a private temporary file and opens it with the system default.
+`open_with` can choose another command by MIME type; each array element is one
+command argument, and `{file}` becomes that temporary path. Exact types win
+before `audio/*`, `video/*`, and finally `*/*`:
+
+```json
+"open_with": {
+  "audio/*": ["open", "-a", "QuickTime Player", "{file}"],
+  "video/*": ["open", "-a", "IINA", "{file}"]
+}
+```
 
 ## Command line, settings, help
 

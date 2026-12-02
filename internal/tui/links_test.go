@@ -72,7 +72,7 @@ func TestAttachmentOpensFromLinksSheet(t *testing.T) {
 	old := openLocalFile
 	defer func() { openLocalFile = old }()
 	var opened string
-	openLocalFile = func(path string) error { opened = path; return nil }
+	openLocalFile = func(path string, _ []string) error { opened = path; return nil }
 	m.openLinks(&chat.Message{Files: []chat.File{{ID: "F1", Name: "clip.m4a", Mime: "audio/mp4"}}})
 	if m.sheet == nil || !strings.Contains(m.sheet.title, "attachments") {
 		t.Fatalf("attachment sheet: %+v", m.sheet)

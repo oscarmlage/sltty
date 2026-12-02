@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -129,9 +130,11 @@ func TestViewVideoOpensTheDefaultPlayer(t *testing.T) {
 	m.focus, m.sel[c.ID] = paneChat, 0
 	old := openLocalFile
 	defer func() { openLocalFile = old }()
+	m.opts.OpenWith = map[string][]string{"video/*": {"open", "-a", "IINA", "{file}"}}
 	var opened string
-	openLocalFile = func(path string) error {
-		opened = path
+	var args []string
+	openLocalFile = func(path string, got []string) error {
+		opened, args = path, got
 		return nil
 	}
 	fetch(m, m.openViewer(m.target(), -1))
@@ -140,6 +143,9 @@ func TestViewVideoOpensTheDefaultPlayer(t *testing.T) {
 	}
 	if m.viewer != nil {
 		t.Fatal("a video should open externally, not in the picture viewer")
+	}
+	if !slices.Equal(args, []string{"open", "-a", "IINA", "{file}"}) {
+		t.Fatalf("opener args %q", args)
 	}
 	_ = os.Remove(opened)
 }

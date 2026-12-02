@@ -50,6 +50,9 @@ type Config struct {
 	// Accounts are the services to open, one tab each, in this order:
 	// "slack", "telegram", "whatsapp". Empty: every service with a saved session.
 	Accounts []string `json:"accounts,omitempty"`
+	// OpenWith maps a MIME type (e.g. "audio/*") to an opener command. Each
+	// argument is separate; "{file}" is replaced with a downloaded attachment.
+	OpenWith map[string][]string `json:"open_with,omitempty"`
 	// ReadOnEnter marks a conversation read when it is opened; on by default.
 	ReadOnEnter *bool `json:"read_on_enter,omitempty"`
 }
@@ -116,4 +119,5 @@ var Reference = []Field{
 	{"sidebar_width", "int", "26", "sidebar columns (</> and dragging change it)"},
 	{"poll_seconds", "int", "20", "how often Slack is checked for new messages and unread counts; -1 never"},
 	{"history_cache_ttl", "int", "0", "local history cache lifetime in minutes; 0 disables it"},
+	{"open_with", "object", "system default", `MIME → command; {file} is its temporary path`},
 }

@@ -151,6 +151,9 @@ type Options struct {
 	PollInterval time.Duration
 	// ReadOnEnter marks a conversation read when its messages receive focus.
 	ReadOnEnter *bool
+	// OpenWith maps MIME patterns to command arguments. {file} is replaced
+	// with an attachment downloaded to a temporary path.
+	OpenWith map[string][]string
 
 	Version     string
 	ConfigPath  string
