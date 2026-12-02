@@ -131,6 +131,7 @@ type File struct {
 }
 
 func (f File) IsImage() bool { return strings.HasPrefix(f.Mime, "image/") }
+func (f File) IsVideo() bool { return strings.HasPrefix(f.Mime, "video/") }
 
 // Attachment is Slack's legacy rich card shape, used heavily by apps such as
 // Sentry and GitLab. Text remains mrkdwn; the renderer owns presentation.

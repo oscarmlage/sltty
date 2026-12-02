@@ -2,6 +2,8 @@ package tui
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -117,6 +119,29 @@ func twoPictures(t *testing.T, m *model) int {
 	}
 	t.Fatal("no message with the dashboard")
 	return 0
+}
+
+func TestViewVideoOpensTheDefaultPlayer(t *testing.T) {
+	m := newTest(t)
+	m.imgs.mode = img.HalfBlock
+	c := m.current()
+	m.history[c.ID] = []chat.Message{{TS: "video", User: "ana", Text: "look", Files: []chat.File{{ID: "F1", Name: "clip.mp4", Mime: "video/mp4"}}}}
+	m.focus, m.sel[c.ID] = paneChat, 0
+	old := openLocalFile
+	defer func() { openLocalFile = old }()
+	var opened string
+	openLocalFile = func(path string) error {
+		opened = path
+		return nil
+	}
+	fetch(m, m.openViewer(m.target(), -1))
+	if opened == "" || filepath.Ext(opened) != ".mp4" {
+		t.Fatalf("opened video %q", opened)
+	}
+	if m.viewer != nil {
+		t.Fatal("a video should open externally, not in the picture viewer")
+	}
+	_ = os.Remove(opened)
 }
 
 func TestClickOpensThePictureBig(t *testing.T) {

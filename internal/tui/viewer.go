@@ -3,6 +3,10 @@ package tui
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -38,6 +42,9 @@ func (m *model) openViewer(msg *chat.Message, file int) tea.Cmd {
 	if msg == nil {
 		return nil
 	}
+	if file >= 0 && file < len(msg.Files) && msg.Files[file].IsVideo() {
+		return m.openVideo(msg.Files[file])
+	}
 	if !m.imgs.active() {
 		m.status = "pictures are off: images_toggle turns them on"
 		return nil
@@ -52,6 +59,11 @@ func (m *model) openViewer(msg *chat.Message, file int) tea.Cmd {
 		}
 	}
 	if len(v.files) == 0 {
+		for _, f := range msg.Files {
+			if f.IsVideo() {
+				return m.openVideo(f)
+			}
+		}
 		m.status = "no picture in this message"
 		return nil
 	}
@@ -61,6 +73,55 @@ func (m *model) openViewer(msg *chat.Message, file int) tea.Cmd {
 
 // viewerBox is the picture's room: the window less the caption and the
 // hints, within what a placeholder can number.
+// openLocalFile is replaceable in tests. It starts the system's default
+// application and leaves the temporary download for it to read.
+var openLocalFile = func(path string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", path)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", path)
+	default:
+		cmd = exec.Command("xdg-open", path)
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
+// openVideo downloads a video attachment and hands it to the default player.
+func (m *model) openVideo(f chat.File) tea.Cmd {
+	m.status = "downloading " + f.Name
+	return m.call(func(ctx context.Context) tea.Msg {
+		data, err := m.backend.File(ctx, "full:"+f.ID)
+		if err != nil {
+			return openedMsg{fmt.Errorf("downloading %s: %w", f.Name, err)}
+		}
+		ext := filepath.Ext(f.Name)
+		if ext == "" {
+			ext = ".mp4"
+		}
+		out, err := os.CreateTemp("", "sltty-*"+ext)
+		if err == nil {
+			_, err = out.Write(data)
+			closeErr := out.Close()
+			if err == nil {
+				err = closeErr
+			}
+		}
+		if err != nil {
+			return openedMsg{fmt.Errorf("saving %s: %w", f.Name, err)}
+		}
+		if err = openLocalFile(out.Name()); err != nil {
+			return openedMsg{fmt.Errorf("opening %s: %w", f.Name, err)}
+		}
+		return openedMsg{}
+	})
+}
+
 func (m *model) viewerBox() (cols, rows int) {
 	return max(1, min(m.width-2, img.MaxCells)), max(1, min(m.height-2, img.MaxCells))
 }
