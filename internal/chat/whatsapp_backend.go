@@ -160,8 +160,18 @@ func (w *WhatsApp) nameOf(jid, push string) string {
 	if jid == w.me {
 		return w.Me()
 	}
+	// History can identify a group participant by its LID while Contacts has
+	// their name under the mapped phone-number JID. Resolve it again here so
+	// cached history benefits after the contact map arrives.
+	resolved := jid
+	if parsed, err := types.ParseJID(jid); err == nil {
+		resolved = w.canon(parsed, types.EmptyJID)
+	}
 	w.mu.RLock()
-	name := w.names[jid]
+	name := w.names[resolved]
+	if name == "" {
+		name = w.names[jid]
+	}
 	w.mu.RUnlock()
 	switch {
 	case name != "":
@@ -169,7 +179,7 @@ func (w *WhatsApp) nameOf(jid, push string) string {
 	case push != "":
 		return push
 	}
-	return userPart(jid)
+	return userPart(resolved)
 }
 
 func (w *WhatsApp) convName(c waConv) string {
@@ -956,7 +966,11 @@ func (w *WhatsApp) historySync(ctx context.Context, sync *events.HistorySync) {
 			at := historyTimestamp(web)
 			sender := chat
 			if key.GetParticipant() != "" {
-				sender = userKey(key.GetParticipant())
+				if participant, err := types.ParseJID(key.GetParticipant()); err == nil {
+					sender = w.canon(participant, types.EmptyJID)
+				} else {
+					sender = userKey(key.GetParticipant())
+				}
 			}
 			if key.GetFromMe() {
 				sender = w.me

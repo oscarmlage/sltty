@@ -7,16 +7,30 @@ import (
 	"testing"
 	"time"
 
+	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waSyncAction"
 	"go.mau.fi/whatsmeow/proto/waWeb"
+	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 )
 
 var waSelf = types.JID{User: "34600000000", Server: types.DefaultUserServer, Device: 3}
+
+type testLIDs struct{ pn types.JID }
+
+func (l testLIDs) PutManyLIDMappings(context.Context, []store.LIDMapping) error { return nil }
+func (l testLIDs) PutLIDMapping(context.Context, types.JID, types.JID) error    { return nil }
+func (l testLIDs) GetPNForLID(context.Context, types.JID) (types.JID, error)    { return l.pn, nil }
+func (l testLIDs) GetLIDForPN(context.Context, types.JID) (types.JID, error) {
+	return types.EmptyJID, nil
+}
+func (l testLIDs) GetManyLIDsForPNs(context.Context, []types.JID) (map[types.JID]types.JID, error) {
+	return nil, nil
+}
 
 func newTestWA(t *testing.T) (*WhatsApp, string) {
 	t.Helper()
@@ -78,6 +92,15 @@ func TestWhatsAppCacheIsPrivateAndSurvivesRestart(t *testing.T) {
 	hist, _ := w2.History(context.Background(), convs[0].ID)
 	if len(hist) != 1 || hist[0].Text != "hola" || hist[0].User != "Ana" {
 		t.Fatalf("history after restart: %+v", hist)
+	}
+}
+
+func TestWhatsAppNameUsesMappedPhoneContact(t *testing.T) {
+	lid := types.JID{User: "277704045813968", Server: types.HiddenUserServer}
+	pn := types.JID{User: "34659749388", Server: types.DefaultUserServer}
+	w := &WhatsApp{client: whatsmeow.NewClient(&store.Device{LIDs: testLIDs{pn}}, nil), names: map[string]string{pn.String(): "Anita Carballeira Álvarez"}}
+	if got := w.nameOf(lid.String(), ""); got != "Anita Carballeira Álvarez" {
+		t.Fatalf("nameOf LID = %q", got)
 	}
 }
 
