@@ -186,6 +186,9 @@ func RunAccounts(accounts []Account, opts Options) error {
 					for j, tab := range a.tabs {
 						tab.hidden = j != i
 					}
+					// The first account's palette was applied before the app existed.
+					// Restore the active account's palette too, not just its index.
+					a.cur().setTheme(a.cur().themeName, a.cur().layoutName)
 					break
 				}
 			}

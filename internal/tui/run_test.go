@@ -83,6 +83,8 @@ func TestRunAppliesOptionsAndRestoresState(t *testing.T) {
 
 func TestRunAccountsRestoresTheActiveWorkspace(t *testing.T) {
 	sandboxState(t)
+	oldTheme := theme
+	defer func() { theme = oldTheme }()
 	first, second := chat.NewFakeNamed("first"), chat.NewFakeNamed("second")
 	if err := uistate.Save(uistate.State{Workspaces: map[string]uistate.Workspace{}, ActiveWorkspace: "second"}); err != nil {
 		t.Fatal(err)
@@ -96,8 +98,11 @@ func TestRunAccountsRestoresTheActiveWorkspace(t *testing.T) {
 		return nil
 	}
 	t.Cleanup(func() { runApp = old })
-	if err := RunAccounts([]Account{{Backend: first}, {Backend: second}}, Options{StatePath: uistate.Path()}); err != nil {
+	if err := RunAccounts([]Account{{Backend: first}, {Backend: second, Theme: "telegram"}}, Options{StatePath: uistate.Path()}); err != nil {
 		t.Fatal(err)
+	}
+	if theme.Primary != "#5eb5f7" {
+		t.Fatalf("active account theme not restored: %+v", theme)
 	}
 	s, err := uistate.Load()
 	if err != nil || s.ActiveWorkspace != "first" {
