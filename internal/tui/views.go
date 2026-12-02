@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/oscarmlage/sltty/internal/chat"
+	"github.com/oscarmlage/sltty/internal/emoji"
 )
 
 // The Threads and Activity views take the conversation pane: a list of
@@ -408,7 +409,9 @@ func (m *model) userStyle(u string) func(...string) string {
 // conversationLines makes a compact, avatar-backed excerpt for list views.
 func (m *model) conversationLines(user, userID, prefix, text string) []string {
 	first := m.userStyle(user)(user)
-	second := dimStyle.Render(prefix) + textStyle.Render(oneLine(text))
+	// Activity and Threads are compact, but their message preview should keep
+	// the same mrkdwn colours, links and emphasis as the chat itself.
+	second := dimStyle.Render(prefix) + m.richText(emoji.Expand(oneLine(text)), nil)
 	if !m.avatars() || userID == "" {
 		return []string{first + "  " + second}
 	}
