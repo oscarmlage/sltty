@@ -34,7 +34,8 @@ type sheet struct {
 	first      int
 	filter     textinput.Model
 	searching  bool
-	links      []string // the Links sheet: where each row goes
+	links      []string             // the Links sheet: URL or attachment target per row
+	files      map[string]chat.File // attachment targets in the Links sheet
 }
 
 func newSheet(title, sub string, rows [][2]string) *sheet {

@@ -43,7 +43,7 @@ func (m *model) openViewer(msg *chat.Message, file int) tea.Cmd {
 		return nil
 	}
 	if file >= 0 && file < len(msg.Files) && msg.Files[file].IsVideo() {
-		return m.openVideo(msg.Files[file])
+		return m.openAttachment(msg.Files[file])
 	}
 	if !m.imgs.active() {
 		m.status = "pictures are off: images_toggle turns them on"
@@ -61,7 +61,7 @@ func (m *model) openViewer(msg *chat.Message, file int) tea.Cmd {
 	if len(v.files) == 0 {
 		for _, f := range msg.Files {
 			if f.IsVideo() {
-				return m.openVideo(f)
+				return m.openAttachment(f)
 			}
 		}
 		m.status = "no picture in this message"
@@ -92,8 +92,8 @@ var openLocalFile = func(path string) error {
 	return nil
 }
 
-// openVideo downloads a video attachment and hands it to the default player.
-func (m *model) openVideo(f chat.File) tea.Cmd {
+// openAttachment downloads an attachment and hands it to the default app.
+func (m *model) openAttachment(f chat.File) tea.Cmd {
 	m.status = "downloading " + f.Name
 	return m.call(func(ctx context.Context) tea.Msg {
 		data, err := m.backend.File(ctx, "full:"+f.ID)

@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -63,6 +65,27 @@ func TestLinksSheetOpensByHint(t *testing.T) {
 	if len(opened) != 1 || opened[0] != links[1].url {
 		t.Fatalf("opened %v, want %s", opened, links[1].url)
 	}
+}
+
+func TestAttachmentOpensFromLinksSheet(t *testing.T) {
+	m := newTest(t)
+	old := openLocalFile
+	defer func() { openLocalFile = old }()
+	var opened string
+	openLocalFile = func(path string) error { opened = path; return nil }
+	m.openLinks(&chat.Message{Files: []chat.File{{ID: "F1", Name: "clip.m4a", Mime: "audio/mp4"}}})
+	if m.sheet == nil || !strings.Contains(m.sheet.title, "attachments") {
+		t.Fatalf("attachment sheet: %+v", m.sheet)
+	}
+	cmd, ok := m.linkKey("o", actLinks)
+	if !ok {
+		t.Fatal("o should open the only attachment")
+	}
+	fetch(m, cmd)
+	if filepath.Ext(opened) != ".m4a" {
+		t.Fatalf("opened attachment %q", opened)
+	}
+	_ = os.Remove(opened)
 }
 
 func TestNoLinksSaysSo(t *testing.T) {

@@ -20,6 +20,8 @@ import (
 // navigate the list or copy its selected URL (y) are left out.
 const hintKeys = "asdfewcmpuivbnz"
 
+const attachmentTarget = "attachment:"
+
 type link struct{ label, url string }
 
 // openedMsg is the answer of the system opener.
@@ -78,31 +80,51 @@ func (m *model) openLinks(msg *chat.Message) {
 		return
 	}
 	links := messageLinks(msg)
-	if len(links) == 0 {
-		m.status = "no links in this message"
+	if len(links)+len(msg.Files) == 0 {
+		m.status = "no links or attachments in this message"
 		return
 	}
-	links = links[:min(len(links), len(hintKeys))]
-	rows := make([][2]string, len(links))
-	urls := make([]string, len(links))
-	for i, l := range links {
+	rows := make([][2]string, 0, min(len(links)+len(msg.Files), len(hintKeys)))
+	targets := make([]string, 0, cap(rows))
+	files := map[string]chat.File{}
+	add := func(text, target string) bool {
+		if len(targets) == len(hintKeys) {
+			return false
+		}
+		i := len(targets)
 		hint := string(hintKeys[i])
 		if i < 9 {
 			hint += " " + fmt.Sprint(i+1)
 		}
+		rows, targets = append(rows, [2]string{hint, text}), append(targets, target)
+		return true
+	}
+	for _, l := range links {
 		text := l.url
 		if l.label != l.url {
 			text = l.label + "  " + dimStyle.Render(l.url)
 		}
-		rows[i] = [2]string{hint, text}
-		urls[i] = l.url
+		if !add(text, l.url) {
+			break
+		}
+	}
+	for _, f := range msg.Files {
+		target := attachmentTarget + f.ID
+		files[target] = f
+		text := "📎 " + f.Name
+		if f.Mime != "" {
+			text += dimStyle.Render("  " + f.Mime)
+		}
+		if !add(text, target) {
+			break
+		}
 	}
 	hint := "press a key to open it · enter opens the selected one"
-	if len(urls) == 1 {
+	if len(targets) == 1 {
 		hint = "press a or " + m.km.first(actLinks) + " to open it"
 	}
-	m.sheet = newSheet("Links", hint, rows)
-	m.sheet.links = urls
+	m.sheet = newSheet("Links & attachments", hint, rows)
+	m.sheet.links, m.sheet.files = targets, files
 	m.help = true
 }
 
@@ -115,8 +137,13 @@ func (m *model) linkKey(k string, a action) (tea.Cmd, bool) {
 		if s.cursor < len(rows) && rows[s.cursor][0] != "" {
 			i := strings.Index(hintKeys, rows[s.cursor][0][:1])
 			if i >= 0 && i < len(s.links) {
+				target := s.links[i]
+				if f, ok := s.files[target]; ok {
+					m.status = "copied attachment name"
+					return tea.SetClipboard(f.Name), true
+				}
 				m.status = "copied link"
-				return tea.SetClipboard(s.links[i]), true
+				return tea.SetClipboard(target), true
 			}
 		}
 		return nil, true
@@ -137,12 +164,15 @@ func (m *model) linkKey(k string, a action) (tea.Cmd, bool) {
 	if i < 0 || i >= len(s.links) {
 		return nil, false
 	}
-	url := s.links[i]
+	target := s.links[i]
 	m.closeSheet()
-	m.status = "opening " + url
+	if f, ok := s.files[target]; ok {
+		return m.openAttachment(f), true
+	}
+	m.status = "opening " + target
 	return func() tea.Msg {
-		if err := openURL(url); err != nil {
-			return openedMsg{fmt.Errorf("opening %s: %w", url, err)}
+		if err := openURL(target); err != nil {
+			return openedMsg{fmt.Errorf("opening %s: %w", target, err)}
 		}
 		return openedMsg{}
 	}, true
