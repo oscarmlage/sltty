@@ -81,6 +81,30 @@ func TestRunAppliesOptionsAndRestoresState(t *testing.T) {
 	}
 }
 
+func TestRunAccountsRestoresTheActiveWorkspace(t *testing.T) {
+	sandboxState(t)
+	first, second := chat.NewFakeNamed("first"), chat.NewFakeNamed("second")
+	if err := uistate.Save(uistate.State{Workspaces: map[string]uistate.Workspace{}, ActiveWorkspace: "second"}); err != nil {
+		t.Fatal(err)
+	}
+	old := runApp
+	runApp = func(a *app) error {
+		if a.active != 1 || a.cur().backend.Workspace() != "second" {
+			t.Fatalf("restored active tab: %d %q", a.active, a.cur().backend.Workspace())
+		}
+		a.active = 0 // save the tab left active on quit
+		return nil
+	}
+	t.Cleanup(func() { runApp = old })
+	if err := RunAccounts([]Account{{Backend: first}, {Backend: second}}, Options{StatePath: uistate.Path()}); err != nil {
+		t.Fatal(err)
+	}
+	s, err := uistate.Load()
+	if err != nil || s.ActiveWorkspace != "first" {
+		t.Fatalf("saved active workspace: %q (%v)", s.ActiveWorkspace, err)
+	}
+}
+
 func TestRunSurvivesACorruptState(t *testing.T) {
 	sandboxState(t)
 	if err := uistate.Save(uistate.State{}); err != nil {

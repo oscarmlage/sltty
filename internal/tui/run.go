@@ -157,6 +157,7 @@ func RunAccounts(accounts []Account, opts Options) error {
 		return fmt.Errorf("image_width / image_height: 4 to %d columns, 2 to %d rows", img.MaxCells, img.MaxCells)
 	}
 	models := make([]*model, len(accounts))
+	activeWorkspace := ""
 	for i, a := range accounts {
 		o := opts
 		o.Sections = a.Sections
@@ -178,7 +179,19 @@ func RunAccounts(accounts []Account, opts Options) error {
 		err = runProgram(models[0])
 	} else {
 		a := newApp(models)
+		if stateErr == nil && opts.StatePath != "" && state.ActiveWorkspace != "" {
+			for i, m := range models {
+				if m.backend.Workspace() == state.ActiveWorkspace {
+					a.active = i
+					for j, tab := range a.tabs {
+						tab.hidden = j != i
+					}
+					break
+				}
+			}
+		}
 		err = runApp(a)
+		activeWorkspace = a.cur().backend.Workspace()
 		for _, m := range models { // the settings as the last tab left them
 			if m != a.cur() {
 				shareSettings(a.cur(), m)
@@ -190,6 +203,12 @@ func RunAccounts(accounts []Account, opts Options) error {
 	if err == nil && opts.StatePath != "" {
 		for _, m := range models {
 			_ = m.saveUIState()
+		}
+		if activeWorkspace != "" {
+			if s, loadErr := uistate.Load(); loadErr == nil {
+				s.ActiveWorkspace = activeWorkspace
+				_ = uistate.Save(s)
+			}
 		}
 	}
 	return err

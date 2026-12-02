@@ -29,7 +29,8 @@ type Workspace struct {
 	Drafts map[string]string `json:"drafts,omitempty"`
 }
 type State struct {
-	Workspaces map[string]Workspace `json:"workspaces"`
+	Workspaces      map[string]Workspace `json:"workspaces"`
+	ActiveWorkspace string               `json:"active_workspace,omitempty"`
 }
 
 func Path() string {
