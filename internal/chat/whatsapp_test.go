@@ -257,6 +257,9 @@ func TestWhatsAppQuoteAndMedia(t *testing.T) {
 	if _, err := w.File(ctx, "nonsense"); err == nil {
 		t.Fatal("unknown file ID should fail")
 	}
+	if _, err := w.File(ctx, "avatar:not-a-jid"); err == nil {
+		t.Fatal("invalid avatar ID should fail")
+	}
 }
 
 func TestWhatsAppSearchAndSkippedChats(t *testing.T) {

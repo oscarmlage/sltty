@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"sort"
 	"strings"
@@ -31,6 +32,9 @@ const maxWhatsAppUpload = 64 << 20
 
 // maxWhatsAppPreview is the largest picture fetched just to show a preview.
 const maxWhatsAppPreview = 8 << 20
+
+// maxWhatsAppAvatar bounds a profile-picture download from WhatsApp's CDN.
+const maxWhatsAppAvatar = 2 << 20
 
 type WhatsApp struct {
 	client *whatsmeow.Client
@@ -675,6 +679,9 @@ func (w *WhatsApp) Upload(ctx context.Context, convID, _ string, text string, f 
 // File returns a picture for an attachment: the small preview WhatsApp sent
 // along, or with "full:" the original, downloaded and decrypted.
 func (w *WhatsApp) File(ctx context.Context, id string) ([]byte, error) {
+	if who, ok := strings.CutPrefix(id, "avatar:"); ok {
+		return w.avatar(ctx, who)
+	}
 	full := strings.HasPrefix(id, "full:")
 	id = strings.TrimPrefix(id, "full:")
 	conv, msgID, ok := splitWaFileID(id)
@@ -705,6 +712,48 @@ func (w *WhatsApp) File(ctx context.Context, id string) ([]byte, error) {
 		return nil, fmt.Errorf("file is too large to open here (%d MB)", size>>20)
 	}
 	return w.client.DownloadAny(ctx, &raw)
+}
+
+// avatar fetches WhatsApp's small profile-picture variant on demand. WhatsApp
+// may decline to share it according to the person's privacy settings.
+func (w *WhatsApp) avatar(ctx context.Context, id string) ([]byte, error) {
+	jid, err := types.ParseJID(id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid WhatsApp avatar ID: %w", err)
+	}
+	if resolved, err := types.ParseJID(w.canon(jid, types.EmptyJID)); err == nil {
+		jid = resolved
+	}
+	if err := w.connected(); err != nil {
+		return nil, err
+	}
+	info, err := w.client.GetProfilePictureInfo(ctx, jid, &whatsmeow.GetProfilePictureParams{Preview: true})
+	if err != nil {
+		return nil, err
+	}
+	if info == nil || info.URL == "" {
+		return nil, errors.New("WhatsApp has no profile picture")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, info.URL, nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
+		return nil, fmt.Errorf("WhatsApp avatar: HTTP %d", res.StatusCode)
+	}
+	b, err := io.ReadAll(io.LimitReader(res.Body, maxWhatsAppAvatar+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxWhatsAppAvatar {
+		return nil, fmt.Errorf("WhatsApp avatar is too large (%d MB)", len(b)>>20)
+	}
+	return b, nil
 }
 
 func (w *WhatsApp) CustomEmoji(context.Context) ([]string, error) { return nil, nil }
