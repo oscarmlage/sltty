@@ -24,7 +24,11 @@ func fakeSlack(t *testing.T) (*Slack, *[]string) {
 				http.NotFound(w, r)
 				return
 			}
-			w.Header().Set("Content-Type", "image/png")
+			if strings.HasSuffix(r.URL.Path, ".m4a") {
+				w.Header().Set("Content-Type", "audio/mp4")
+			} else {
+				w.Header().Set("Content-Type", "image/png")
+			}
 			_, _ = w.Write(append(png, r.URL.Path...))
 			return
 		}
@@ -123,6 +127,10 @@ func TestSlackPictures(t *testing.T) {
 	}
 	if b, err := s.File(ctx, "full:F1"); err != nil || !strings.HasSuffix(string(b), "/original.png") {
 		t.Fatalf("the viewer's: %q %v (want the original)", b, err)
+	}
+	s.urls["full:audio"] = s.apiBase[:len(s.apiBase)-len("/api/")] + "/clip.m4a"
+	if b, err := s.File(ctx, "full:audio"); err != nil || !strings.HasSuffix(string(b), "/clip.m4a") {
+		t.Fatalf("audio attachment: %q %v", b, err)
 	}
 	if b, err := s.File(ctx, "avatar:U2"); err != nil || !strings.HasSuffix(string(b), "/avatar-U2.png") {
 		t.Fatalf("avatar: %q %v", b, err)

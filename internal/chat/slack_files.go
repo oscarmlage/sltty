@@ -15,8 +15,11 @@ import (
 	"github.com/oscarmlage/sltty/internal/emoji"
 )
 
-// File downloads an attachment's thumbnail, a custom emoji ("emoji:name")
-// or a person's avatar ("avatar:id").
+// maxSlackDownload bounds a file opened through the terminal client.
+const maxSlackDownload = 64 << 20
+
+// File downloads an attachment, a custom emoji ("emoji:name") or a person's
+// avatar ("avatar:id").
 func (s *Slack) File(ctx context.Context, id string) ([]byte, error) {
 	if who, ok := strings.CutPrefix(id, "avatar:"); ok {
 		s.resolveAuthor(ctx, who)
@@ -61,10 +64,7 @@ func (s *Slack) File(ctx context.Context, id string) ([]byte, error) {
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("Slack %s: HTTP %d", id, res.StatusCode)
 	}
-	if ct := res.Header.Get("Content-Type"); !strings.HasPrefix(ct, "image/") {
-		return nil, fmt.Errorf("Slack %s: not a picture (%s)", id, ct)
-	}
-	return io.ReadAll(io.LimitReader(res.Body, 16<<20))
+	return io.ReadAll(io.LimitReader(res.Body, maxSlackDownload+1))
 }
 
 // CustomEmoji lists the workspace's emoji and remembers where each picture
