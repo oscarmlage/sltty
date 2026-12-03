@@ -123,7 +123,7 @@ var defaults = []binding{
 	{actReactions, scNormal, "Messages", "show who reacted", []string{"R"}},
 	{actEdit, scNormal, "Messages", "edit your message", []string{"e"}},
 	{actToggleRead, scNormal, "Messages", "mark read / unread (from here)", []string{"u"}},
-	{actLinks, scNormal, "Messages", "list the message's links; a key opens one (a s d f… or 1-9)", []string{"o"}},
+	{actLinks, scNormal, "Messages", "open: pictures full size (carousel), else links & attachments; a key opens one (a s d f… or 1-9)", []string{"o"}},
 	{actYank, scNormal, "Messages", "copy selected message", []string{"y"}},
 	{actCopyLink, scNormal, "Messages", "copy service link to selected message", []string{"L"}},
 	{actView, scNormal, "Messages", "the message's picture, full size (or a click on it)", []string{"v"}},

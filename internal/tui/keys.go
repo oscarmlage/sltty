@@ -495,7 +495,7 @@ func (m *model) paneAction(a action) tea.Cmd {
 		}
 	case actLinks:
 		if m.focus != paneSide {
-			m.openLinks(m.target())
+			return m.openMessage(m.target())
 		}
 	case actView:
 		if m.focus != paneSide && m.view == sideConv || m.focus == paneThread {

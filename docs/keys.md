@@ -117,7 +117,7 @@ scoped: a key in **NORMAL** can mean something different while typing in
 | Messages | NORMAL | `reactions` | `R` | show who reacted |
 | Messages | NORMAL | `edit` | `e` | edit your message |
 | Messages | NORMAL | `toggle_read` | `u` | mark read / unread from here |
-| Messages | NORMAL | `links` | `o` | list the message's links |
+| Messages | NORMAL | `links` | `o` | open: pictures full size, else links & attachments |
 | Messages | NORMAL | `yank` | `y` | copy selected message |
 | Messages | NORMAL | `copy_link` | `L` | copy service link to selected message |
 | Messages | NORMAL | `view_picture` | `v` | view the message's picture full size |

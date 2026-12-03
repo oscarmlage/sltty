@@ -74,7 +74,32 @@ func isWebURL(u string) bool {
 	return strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "http://")
 }
 
-// openLinks is `o`: the links of msg in a sheet, each with its hint key.
+// openMessage is `o`, "open" for whatever a message carries. Only pictures
+// (or videos): the viewer, a carousel when there are several. Otherwise the
+// sheet of links and attachments, where a picture still opens in the viewer
+// and anything else in the system's application.
+func (m *model) openMessage(msg *chat.Message) tea.Cmd {
+	if msg == nil {
+		return nil
+	}
+	if len(msg.Files) > 0 && len(messageLinks(msg)) == 0 {
+		media := true
+		for _, f := range msg.Files {
+			media = media && (f.IsImage() || f.IsVideo())
+		}
+		if media {
+			return m.openViewer(msg, -1)
+		}
+	}
+	// One attachment and nothing else: open it, no sheet to read first.
+	if len(msg.Files) == 1 && len(messageLinks(msg)) == 0 {
+		return m.openAttachment(msg.Files[0])
+	}
+	m.openLinks(msg)
+	return nil
+}
+
+// openLinks lists the links of msg: the links of msg in a sheet, each with its hint key.
 func (m *model) openLinks(msg *chat.Message) {
 	if msg == nil {
 		return
@@ -167,6 +192,15 @@ func (m *model) linkKey(k string, a action) (tea.Cmd, bool) {
 	target := s.links[i]
 	m.closeSheet()
 	if f, ok := s.files[target]; ok {
+		if f.IsImage() && m.imgs.active() {
+			if msg := m.target(); msg != nil {
+				for fi, mf := range msg.Files {
+					if mf.ID == f.ID {
+						return m.openViewer(msg, fi), true
+					}
+				}
+			}
+		}
 		return m.openAttachment(f), true
 	}
 	m.status = "opening " + target
