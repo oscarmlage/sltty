@@ -61,6 +61,9 @@ func renderMsgs(msgs []chat.Message, width int, inThread bool, me string, now ti
 		}
 		if header && i > 0 && !newDay && !isNew && !(inThread && i == 1) {
 			lines = append(lines, "")
+			if msg.User != prev.User {
+				lines = append(lines, "") // breathing room between people
+			}
 		}
 		if isNew {
 			lines = append(lines, newLine(width))
@@ -71,7 +74,13 @@ func renderMsgs(msgs []chat.Message, width int, inThread bool, me string, now ti
 			if msg.User == me {
 				us = meStyle
 			}
-			lines = append(lines, us.Render(msg.User)+"  "+dimStyle.Render(clock(msg.At, now)))
+			// The day separator already says the day; in a channel the
+			// header needs only the hour. Threads have no separators.
+			when := hourOf(msg.At)
+			if inThread {
+				when = clock(msg.At, now)
+			}
+			lines = append(lines, us.Render(msg.User)+"  "+dimStyle.Render(when))
 		}
 		if msg.Broadcast && !inThread {
 			lines = append(lines, broadcastThreadLine(msg, msgs, body))
