@@ -239,7 +239,7 @@ func (m *model) viewerKey(k string) tea.Cmd {
 	switch a := m.km.lookup[scNormal][k]; a {
 	case actFocusLeft, actUp, actPrevMatch:
 		return m.viewerStep(-1)
-	case actFocusRight, actDown, actNextMatch:
+	case actFocusRight, actOpenRight, actDown, actNextMatch:
 		return m.viewerStep(1)
 	case actBack, actBackOrQuit, actView, actOpen:
 		return m.closeViewer()
