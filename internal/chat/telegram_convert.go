@@ -317,12 +317,21 @@ func (t *Telegram) document(out *Message, d *tg.Document, md *tg.MessageMediaDoc
 		out.Text = strings.TrimSpace(out.Text + " " + alt + " " + "_sticker_")
 		return
 	case voice:
+		// Downloadable, so `o` can play it with the system's application.
+		t.mu.Lock()
+		t.files[id] = tgFile{thumb: loc, full: loc}
+		t.mu.Unlock()
+		out.Files = append(out.Files, File{ID: id, Name: cmpOr(name, "voice"+audioExt(d.MimeType)), Mime: cmpOr(d.MimeType, "audio/ogg")})
 		out.Context = append(out.Context, "🎤 voice message")
 		return
 	case round:
 		out.Context = append(out.Context, "📹 video message")
 		return
 	case audio:
+		t.mu.Lock()
+		t.files[id] = tgFile{thumb: loc, full: loc}
+		t.mu.Unlock()
+		out.Files = append(out.Files, File{ID: id, Name: cmpOr(name, "audio"+audioExt(d.MimeType)), Mime: cmpOr(d.MimeType, "audio/mpeg")})
 		out.Context = append(out.Context, "🎵 "+cmpOr(name, "audio"))
 		return
 	case image && !gif && !video:
@@ -345,6 +354,20 @@ func (t *Telegram) document(out *Message, d *tg.Document, md *tg.MessageMediaDoc
 	}
 	out.Files = append(out.Files, File{ID: id, Name: cmpOr(name, "file"), Mime: d.MimeType})
 	out.Context = append(out.Context, fmt.Sprintf("📎 %s (%s)", cmpOr(name, "file"), humanSize(d.Size)))
+}
+
+// audioExt is the file extension for an audio mime type, so the system
+// picks the right player.
+func audioExt(mime string) string {
+	switch mime {
+	case "audio/mpeg":
+		return ".mp3"
+	case "audio/mp4", "audio/x-m4a":
+		return ".m4a"
+	case "audio/wav", "audio/x-wav":
+		return ".wav"
+	}
+	return ".ogg"
 }
 
 func cmpOr(a, b string) string {
