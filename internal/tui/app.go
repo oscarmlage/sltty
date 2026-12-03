@@ -333,6 +333,10 @@ func (a *app) tab(i int) string {
 	t := m.accountTheme()
 	bar := a.barColor()
 	label := fmt.Sprintf(" %d %s ", i+1, accountName(m.backend.Workspace()))
+	hasBadge := unread(m) > 0
+	if hasBadge {
+		label = strings.TrimSuffix(label, " ") // the badge's own padding is the gap
+	}
 	var style lipgloss.Style
 	if i == a.active {
 		style = lipgloss.NewStyle().Background(lipgloss.Color(t.Primary)).Foreground(lipgloss.Color(onColor(t.Primary))).Bold(true)
