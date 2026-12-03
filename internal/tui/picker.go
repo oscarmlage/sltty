@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/oscarmlage/sltty/internal/chat"
 	"github.com/oscarmlage/sltty/internal/emoji"
+	"golang.org/x/text/unicode/norm"
 )
 
 // A picker is a floating list with a filter, telescope style: it opens
@@ -424,12 +426,25 @@ func (m *model) reactItems(q string) []pickItem {
 	return items
 }
 
+// folded lowercases text and removes diacritics, so a keyboard without
+// accents can find names such as Héctor by typing "hector".
+func folded(s string) string {
+	s = norm.NFD.String(strings.ToLower(s))
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Mn, r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
 // rank orders n names against q: those starting with it, then containing
 // it, then holding its letters in order.
 func rank(n int, name func(int) string, q string) []int {
+	q = folded(q)
 	var prefix, sub, fuzzy []int
 	for i := range n {
-		s := strings.ToLower(name(i))
+		s := folded(name(i))
 		switch {
 		case strings.HasPrefix(s, q):
 			prefix = append(prefix, i)

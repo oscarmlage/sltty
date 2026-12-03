@@ -11,6 +11,13 @@ import (
 	"github.com/oscarmlage/sltty/internal/diag"
 )
 
+func TestRankIgnoresAccents(t *testing.T) {
+	names := []string{"Héctor", "other"}
+	if got := rank(len(names), func(i int) string { return names[i] }, "hector"); len(got) != 1 || got[0] != 0 {
+		t.Fatalf("accent-insensitive rank: %v", got)
+	}
+}
+
 func TestKeysSheetNavigation(t *testing.T) {
 	m := newTest(t)
 	press(m, "?")
