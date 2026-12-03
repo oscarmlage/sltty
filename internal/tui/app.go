@@ -361,7 +361,7 @@ func (a *app) barColor() string { return cmpOr(theme.Surface, "#262626") }
 // tabSpans are the columns each tab takes on the bar.
 func (a *app) tabSpans() [][2]int {
 	out := make([][2]int, len(a.tabs))
-	x := 1
+	x := 0
 	for i := range a.tabs {
 		w := ansi.StringWidth(a.tab(i))
 		out[i] = [2]int{x, x + w}
@@ -375,7 +375,7 @@ func (a *app) tabBar() string {
 	for i := range a.tabs {
 		parts[i] = a.tab(i)
 	}
-	return paint(" "+strings.Join(parts, " "), a.width, bgSeq(a.barColor()))
+	return paint(strings.Join(parts, " "), a.width, bgSeq(a.barColor()))
 }
 
 func (a *app) View() tea.View {
