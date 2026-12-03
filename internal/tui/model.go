@@ -801,6 +801,8 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case openedMsg:
 		if msg.err != nil {
 			m.err = msg.err.Error()
+		} else if strings.HasPrefix(m.status, "downloading ") || strings.HasPrefix(m.status, "opening ") {
+			m.status = "" // it was handed to the system: nothing left to wait for
 		}
 		return m, nil
 	case tea.MouseMsg:
