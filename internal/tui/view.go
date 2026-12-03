@@ -18,7 +18,7 @@ import (
 // row. Across: the sidebar [0, side), a divider, the conversation and, when a
 // thread is open, another divider and the thread panel. The conversation and
 // thread panes are a header, a rule, the messages and a composer box.
-const paneTop = 2 // header and rule above the messages
+const paneTop = 3 // blank row, header and rule above the messages
 
 // layout is where the last frame drew things, for the mouse. Pane rows are
 // relative to the panes' content, which starts top rows down (1 inside the
@@ -263,7 +263,7 @@ func (m *model) chatPane(w, rows int) []string {
 		}
 		header = fit(" "+ts.Render(strings.Join(strings.Fields(convLabel(*c)), " "))+"  "+sbOnline.Render(t), w)
 	}
-	out = append(out, header, ruleStyle.Render(strings.Repeat("─", w)))
+	out = append(out, fit("", w), header, ruleStyle.Render(strings.Repeat("─", w)))
 	n := m.msgRows()
 	m.layout.chatConv = c.ID
 	m.layout.chatMsg, m.layout.chatText = make([]int, rows), make([]string, rows)
@@ -356,7 +356,7 @@ func (m *model) picAt(p pane, x, y int) (picHit, bool) {
 
 func (m *model) threadPane(w, rows int) []string {
 	t := m.thread
-	out := []string{paneHeader("Thread", m.whereLabel(t.convID), w, m.focus == paneThread), ruleStyle.Render(strings.Repeat("─", w))}
+	out := []string{fit("", w), paneHeader("Thread", m.whereLabel(t.convID), w, m.focus == paneThread), ruleStyle.Render(strings.Repeat("─", w))}
 	n := m.msgRows()
 	if t.msgs == nil {
 		out = append(out, fit(dimStyle.Render(" loading…"), w))

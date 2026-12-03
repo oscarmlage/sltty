@@ -332,7 +332,7 @@ func (m *model) listPane(w, rows int) []string {
 	if m.view == sideActivity {
 		title, sub = "Activity", "mentions, replies and reactions"
 	}
-	out := []string{paneHeader(title, sub, w, m.focus == paneChat), ruleStyle.Render(strings.Repeat("─", w))}
+	out := []string{fit("", w), paneHeader(title, sub, w, m.focus == paneChat), ruleStyle.Render(strings.Repeat("─", w))}
 	m.layout.chatMsg = make([]int, rows)
 	for i := range m.layout.chatMsg {
 		m.layout.chatMsg[i] = -1

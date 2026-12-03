@@ -382,7 +382,13 @@ func (m *model) sidebar(w, rows int) []string {
 		row  int
 	}
 	cur := m.sideCurrent()
-	all := []entry{{sbTitle.Render(" " + accountName(m.backend.Workspace())), rowNone}, {"", rowNone}}
+	name := accountName(m.backend.Workspace())
+	title := sbTitle.Render(name)
+	if pad := (w - lipgloss.Width(name)) / 2; pad > 0 {
+		title = strings.Repeat(" ", pad) + title
+	}
+	// Same rows as the panes: a blank on top, the title, a blank below.
+	all := []entry{{"", rowNone}, {title, rowNone}, {"", rowNone}}
 	cursorLine := 0
 	add := func(text string, row int, selected bool) {
 		if selected {
