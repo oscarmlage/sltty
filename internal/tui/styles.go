@@ -41,7 +41,7 @@ func applyTheme(t Theme) {
 	// current background (bce), and on a painted background terminals that
 	// do it differently were left with repeated rows (channels twice).
 	paneBg, surfaceBg = "", bgSeq(t.Surface)
-	sbBg, sbSelBg, sbSelFocusBg, selBg = bgSeq(t.SidebarBg), bgSeq(t.SidebarCursorBg), bgSeq(t.SidebarSelBg), bgSeq(t.Selection)
+	sbBg, sbSelBg, sbSelFocusBg, selBg = bgSeq(t.SidebarBg), bgSeq(t.SidebarCursorBg), bgSeq(t.SidebarSelBg), bgSeq(mix(cmpOr(t.Background, "#1c1c1c"), t.Selection, 0.55))
 	if t.SidebarBg == t.Background {
 		sbBg = "" // the same: the terminal's background as well
 	}
