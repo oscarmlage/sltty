@@ -9,8 +9,8 @@ var (
 
 	paneBg, surfaceBg, sbBg, sbSelBg, sbSelFocusBg, selBg, dragSelBg string // background sequences
 
-	sbTitle, sbMuted, sbBright, sbSelText, sbOnline, sbBadge, sbSelBadge, sbMark, sbDot lipgloss.Style
-	sbBadgeMuted                                                                        lipgloss.Style
+	statusRule, sbTitle, sbMuted, sbBright, sbSelText, sbOnline, sbBadge, sbSelBadge, sbMark, sbDot lipgloss.Style
+	sbBadgeMuted                                                                                    lipgloss.Style
 
 	headerStyle, headerFocus, nameStyle, meStyle, textStyle, dimStyle, linkStyle lipgloss.Style
 	reactStyle, reactMine, dayStyle, ruleStyle, selMark, openMark, keyStyle      lipgloss.Style
@@ -75,6 +75,9 @@ func applyTheme(t Theme) {
 	reactMine = lipgloss.NewStyle().Background(c(t.ReactMine)).Foreground(c(t.Text)).Padding(0, 1)
 	dayStyle = fg(t.Text).Bold(true)
 	ruleStyle = fg(t.Border)
+	// The status line's rule must show on every theme; some borders (the
+	// Telegram one) are nearly the background's color.
+	statusRule = fg(mix(cmpOr(t.Background, "#1c1c1c"), t.TextMuted, 0.4))
 	selMark = fg(t.Primary).Bold(true)
 	openMark = fg(t.TextMuted)
 	// Slack renders inline code as warm, muted chips rather than links.

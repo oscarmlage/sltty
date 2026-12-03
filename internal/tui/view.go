@@ -41,7 +41,7 @@ type layout struct {
 
 func boxed() bool { return theme.Layout == layoutPanels }
 
-func (m *model) bodyHeight() int { return max(1, m.height-1) }
+func (m *model) bodyHeight() int { return max(1, m.height-2) } // minus the rule and the status line
 
 // contentRows is the height of the panes' content.
 func (m *model) contentRows() int {
@@ -125,6 +125,8 @@ func (m *model) render() string {
 		}
 		out = append(out, row)
 	}
+	// A rule marks the territory of the status line.
+	out = append(out, paint(statusRule.Render(strings.Repeat("─", m.width)), m.width, paneBg))
 	out = append(out, paint(m.statusLine(), m.width, paneBg))
 	m.overlayLoading(out)
 	m.overlayConnection(out)
