@@ -139,11 +139,15 @@ func renderMsgs(msgs []chat.Message, width int, inThread bool, me string, now ti
 			}
 		}
 		if gutter > 0 {
-			// On every message, not only a run's first: who said what
-			// stays plain in a busy chat.
-			av := a.avatarLines(msg.UserID)
-			for len(lines)-from < len(av) {
-				lines = append(lines, "")
+			// Avatar only on a run's first message (the one with the
+			// header); continuations keep a blank gutter so text stays
+			// aligned and no padding lines break the rhythm.
+			var av []string
+			if header {
+				av = a.avatarLines(msg.UserID)
+				for len(lines)-from < len(av) {
+					lines = append(lines, "")
+				}
 			}
 			for k := from; k < len(lines); k++ {
 				pad := strings.Repeat(" ", gutter)

@@ -65,18 +65,21 @@ func TestGalleryPutsPicturesSideBySide(t *testing.T) {
 	}
 }
 
-func TestAvatarOnEveryMessage(t *testing.T) {
+func TestAvatarOnRunHeaderOnly(t *testing.T) {
 	at := time.Date(2025, 1, 2, 10, 0, 0, 0, time.Local)
 	msgs := []chat.Message{
 		{User: "ana", UserID: "U1", Text: "uno", At: at},
 		{User: "ana", UserID: "U1", Text: "dos", At: at.Add(time.Minute), Files: []chat.File{{ID: "p"}}},
 	}
 	lines, blocks := renderMsgs(msgs, 60, false, "me", at, "", nil, stubArt{"p": {6, 2}})
-	for i, b := range blocks {
-		for k := b.from; k < b.from+2; k++ {
-			if !strings.HasPrefix(lines[k], " [U1] ") {
-				t.Fatalf("message %d line %d without its avatar: %q", i, k, lines[k])
-			}
+	for k := blocks[0].from; k < blocks[0].from+2; k++ {
+		if !strings.HasPrefix(lines[k], " [U1] ") {
+			t.Fatalf("run header line %d without its avatar: %q", k, lines[k])
+		}
+	}
+	for k := blocks[1].from; k < blocks[1].to; k++ {
+		if strings.Contains(lines[k], "[U1]") {
+			t.Fatalf("continuation line %d should have no avatar: %q", k, lines[k])
 		}
 	}
 	if strings.Count(strings.Join(lines, "\n"), "ana") != 1 {
