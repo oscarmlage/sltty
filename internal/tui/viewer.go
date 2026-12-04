@@ -241,7 +241,7 @@ func (m *model) viewerKey(k string) tea.Cmd {
 		return m.viewerStep(-1)
 	case actFocusRight, actOpenRight, actDown, actNextMatch:
 		return m.viewerStep(1)
-	case actBack, actBackOrQuit, actView, actOpen:
+	case actBack, actBackOrQuit, actView, actLinks, actOpen:
 		return m.closeViewer()
 	case actQuit:
 		cmd := m.closeViewer()
