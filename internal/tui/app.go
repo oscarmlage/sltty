@@ -354,7 +354,13 @@ func (a *app) tab(i int) string {
 	out := style.Render(label)
 	if n := unread(m); n > 0 {
 		badge := cmpOr(t.Badge, t.Error)
-		out += lipgloss.NewStyle().Background(lipgloss.Color(badge)).Foreground(lipgloss.Color(onColor(badge))).Bold(true).Render(" " + count(n) + " ")
+		// A one-digit badge showed a band of the bar's color across its top
+		// in some terminals; two or more digits never did. Keep it wide.
+		pad := ""
+		if len(count(n)) == 1 {
+			pad = " "
+		}
+		out += lipgloss.NewStyle().Background(lipgloss.Color(badge)).Foreground(lipgloss.Color(onColor(badge))).Bold(true).Render(" " + pad + count(n) + pad + " ")
 	}
 	return out
 }
