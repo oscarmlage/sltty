@@ -26,7 +26,7 @@ func TestMarkUnreadOnTheServer(t *testing.T) {
 	run(m, tea.WindowSizeMsg{Width: 120, Height: 32})
 	run(m, m.Init()())
 	m.goTo(t, "deploys")
-	press(m, "enter") // read it
+	press(m, "enter", "G") // a backlog longer than a screen is read at its end
 	if m.current().Unread != 0 {
 		t.Fatal("enter did not read")
 	}

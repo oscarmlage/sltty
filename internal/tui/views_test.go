@@ -384,7 +384,7 @@ func TestToggleRead(t *testing.T) {
 	if m.current().Unread == 0 {
 		t.Fatal("sidebar navigation unexpectedly read the channel")
 	}
-	press(m, "enter") // explicitly enter the previewed conversation
+	press(m, "enter", "G") // enter it; the backlog is read at its end
 	if m.current().Unread != 0 {
 		t.Fatal("enter did not read")
 	}
@@ -455,7 +455,7 @@ func TestMarkUnreadWithoutABackendCount(t *testing.T) {
 	run(m, tea.WindowSizeMsg{Width: 120, Height: 32})
 	run(m, m.Init()())
 	m.goTo(t, "deploys")
-	press(m, "l") // l enters it as enter does
+	press(m, "l", "G") // l enters it as enter does; G reaches the end
 	if m.current().Unread != 0 {
 		t.Fatalf("l did not read: %d unread", m.current().Unread)
 	}
@@ -575,5 +575,36 @@ func TestSelfChatAndGroupDMs(t *testing.T) {
 	}
 	if got := convLabel(chat.Conversation{Name: "ana, bob", Kind: chat.DM, Group: 2}); got != "ana, bob" {
 		t.Fatalf("label %q", got)
+	}
+}
+
+func TestLongBacklogStartsAtItsFirstUnread(t *testing.T) {
+	m := newTest(t)
+	m.goTo(t, "deploys") // 12 long unread messages: more than a screen
+	press(m, "enter")
+	c := m.current()
+	h := m.history[c.ID]
+	if c.Unread == 0 {
+		t.Fatal("entering read a backlog the user had not gone through")
+	}
+	if want := len(h) - c.Unread; m.selected() != want {
+		t.Fatalf("selected %d, want the first unread, %d", m.selected(), want)
+	}
+	press(m, "j")
+	if c := m.current(); c.Unread == 0 {
+		t.Fatal("moving inside the backlog read it")
+	}
+	press(m, "G")
+	if m.current().Unread != 0 {
+		t.Fatal("reaching the end did not read it")
+	}
+}
+
+func TestLeavingABacklogKeepsItUnread(t *testing.T) {
+	m := newTest(t)
+	m.goTo(t, "deploys")
+	press(m, "enter", "h")
+	if m.current().Unread == 0 {
+		t.Fatal("leaving without reaching the end read the backlog")
 	}
 }

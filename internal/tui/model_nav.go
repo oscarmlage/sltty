@@ -119,6 +119,7 @@ func (m *model) selectConv(i int) tea.Cmd {
 		if c := m.current(); c != nil {
 			m.drafts[c.ID] = m.chatIn.Value()
 			delete(m.newFrom, c.ID) // the New line lasts while you are in it
+			delete(m.pendingRead, c.ID)
 		}
 		m.closeThread()
 	}

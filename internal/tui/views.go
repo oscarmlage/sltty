@@ -176,6 +176,7 @@ func (m *model) readTo(id, ts string) tea.Cmd {
 	if i := slices.IndexFunc(h, func(x chat.Message) bool { return x.TS == ts }); i >= 0 {
 		n = len(h) - 1 - i
 	}
+	delete(m.pendingRead, id)
 	m.setUnread(id, n)
 	delete(m.newFrom, id)
 	m.noteNew(id, n)
@@ -190,9 +191,52 @@ func (m *model) readIn(id string) tea.Cmd {
 	if !ok || c.Unread == 0 || len(h) == 0 {
 		return nil
 	}
+	if m.pendingRead[id] {
+		return nil // still going through the backlog
+	}
+	if !m.backlogFits(id, c.Unread) {
+		// A backlog longer than a screen: start at its first message and
+		// leave it unread until the end is reached (readAtBottom).
+		m.pendingRead[id] = true
+		m.sel[id] = max(0, len(h)-c.Unread)
+		m.noteNew(id, c.Unread)
+		return nil
+	}
+	return m.readAll(id)
+}
+
+// backlogFits tells whether the last n messages of id fit on screen, as
+// they would be drawn.
+func (m *model) backlogFits(id string, n int) bool {
+	h := m.history[id]
+	if n >= len(h) {
+		n = len(h)
+	}
+	lines, blocks := renderMsgs(h, inner(m.mainWidth()), false, m.backend.Me(), time.Now(), "", nil, m)
+	first := blocks[len(h)-n].from
+	return len(lines)-first <= m.msgRows()
+}
+
+// readAll reads id up to its last message.
+func (m *model) readAll(id string) tea.Cmd {
+	h := m.history[id]
+	delete(m.pendingRead, id)
 	m.setUnread(id, 0)
 	delete(m.keepUnread, id)
 	return m.mark(id, h[len(h)-1].TS)
+}
+
+// readAtBottom reads a backlog being gone through once the end is in reach:
+// the last message selected or, after the wheel, the bottom on screen.
+func (m *model) readAtBottom(wheel bool) tea.Cmd {
+	id := m.inChat()
+	if id == "" || !m.pendingRead[id] {
+		return nil
+	}
+	if m.selected() >= len(m.history[id])-1 || wheel && m.chatOff == 0 {
+		return m.readAll(id)
+	}
+	return nil
 }
 
 // inChat is the conversation whose messages have the focus, "" when the
@@ -272,6 +316,7 @@ func (m *model) leaveConv() {
 		if c := m.current(); c != nil {
 			m.drafts[c.ID] = m.chatIn.Value()
 			delete(m.newFrom, c.ID)
+			delete(m.pendingRead, c.ID)
 		}
 	}
 	m.closeThread()

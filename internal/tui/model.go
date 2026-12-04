@@ -230,6 +230,7 @@ type model struct {
 	polls       int                  // polls so far (a backend without live updates)
 	lastPoll    time.Time            // when the last poll ran, wall clock
 	marked      map[string]time.Time // conversation → when its read cursor was last moved here
+	pendingRead map[string]bool      // a long unread backlog being read: marked read at its end
 	keepUnread  map[string]bool      // marked unread here, which the service cannot keep
 	snoozeTill  time.Time
 	connected   bool // the last backend reply worked
@@ -327,6 +328,7 @@ func newModel(b chat.Backend, km *keymap, opts Options) *model {
 		typing:       map[string]map[string]typist{},
 		marked:       map[string]time.Time{},
 		keepUnread:   map[string]bool{},
+		pendingRead:  map[string]bool{},
 		sel:          map[string]int{},
 		drafts:       map[string]string{},
 		attach:       map[string]*chat.Upload{},
@@ -806,9 +808,12 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.MouseMsg:
-		return m, m.mouse(msg)
+		_, wheel := msg.(tea.MouseWheelMsg)
+		cmd := m.mouse(msg)
+		return m, tea.Batch(cmd, m.readAtBottom(wheel))
 	case tea.KeyPressMsg:
-		return m, m.key(msg)
+		cmd := m.key(msg)
+		return m, tea.Batch(cmd, m.readAtBottom(false))
 	case tea.PasteMsg:
 		// A file dropped on the terminal arrives as its path: attached.
 		if cmd, ok := m.pasted(msg.Content); ok {

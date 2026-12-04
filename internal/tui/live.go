@@ -170,7 +170,7 @@ func (m *model) liveMessage(e chat.Event) tea.Cmd {
 		return nil
 	}
 	// Read at once where the user is reading; counted unread elsewhere.
-	if m.inChat() == id {
+	if m.inChat() == id && !m.pendingRead[id] {
 		return m.mark(id, msg.TS)
 	}
 	if c, ok := m.convByID(id); ok {
