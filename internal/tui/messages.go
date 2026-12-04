@@ -161,7 +161,9 @@ func renderMsgs(msgs []chat.Message, width int, inThread bool, me string, now ti
 			for k := from; k < len(lines); k++ {
 				pad := strings.Repeat(" ", gutter)
 				if k-from < len(av) {
-					pad = av[k-from] + " "
+					// The avatar ends with a reset, which would leave the
+					// text beside it in the terminal's own color: say it.
+					pad = av[k-from] + " " + fgSeq(theme.Text)
 				}
 				lines[k] = pad + lines[k]
 			}
