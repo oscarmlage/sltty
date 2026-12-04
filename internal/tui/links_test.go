@@ -175,11 +175,29 @@ func TestLinksKeyTwiceOpensTheOnlyLink(t *testing.T) {
 		t.Fatalf("o o: help %v, opened %v", m.help, opened)
 	}
 
-	// With two links, o again does not pick one.
+	// With two links, o again opens the selected one (the first, at first).
 	opened = nil
 	m.openLinks(&chat.Message{Text: "https://example.com/a https://example.com/b"})
 	press(m, "o")
-	if len(opened) != 0 {
+	if len(opened) != 1 || opened[0] != "https://example.com/a" {
 		t.Fatalf("o with two links opened %v", opened)
+	}
+}
+
+func TestOAgainOpensTheSelectedLink(t *testing.T) {
+	m := newTest(t)
+	old := openURL
+	defer func() { openURL = old }()
+	var opened string
+	openURL = func(u string) error { opened = u; return nil }
+	m.openLinks(&chat.Message{Text: "https://example.com/a https://example.com/b"})
+	press(m, "j")
+	cmd, ok := m.linkKey("o", actLinks)
+	if !ok {
+		t.Fatal("o should open the selected link")
+	}
+	fetch(m, cmd)
+	if opened != "https://example.com/b" {
+		t.Fatalf("opened %q", opened)
 	}
 }
