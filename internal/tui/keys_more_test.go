@@ -17,7 +17,7 @@ func TestListViewKeys(t *testing.T) {
 			t.Fatalf("not in a list view (%d)", header)
 		}
 		press(m, "j", "k", "ctrl+d", "ctrl+u", "G", "g", "g")
-		press(m, "r", "e") // react and edit mean nothing here
+		press(m, "+", "e") // react and edit mean nothing here
 		if m.picker != nil {
 			t.Fatal("react opened a picker in a list view")
 		}
@@ -112,4 +112,15 @@ func TestQuitThroughTheMenuKeysAndMisc(t *testing.T) {
 	m.goTo(t, "help")
 	press(m, "l", "esc")
 	press(m, "n") // next match with no search: nothing happens
+}
+
+func TestRReplies(t *testing.T) {
+	m := newTest(t)
+	press(m, "l", "r")
+	if m.picker != nil {
+		t.Fatal("r should reply, not react")
+	}
+	if m.thread == nil || m.mode != insert {
+		t.Fatalf("r should open the thread and write: thread %v mode %v", m.thread != nil, m.mode)
+	}
 }

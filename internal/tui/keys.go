@@ -480,6 +480,9 @@ func (m *model) paneAction(a action) tea.Cmd {
 		if m.focus == paneSide {
 			return nil
 		}
+		if _, ok := m.backend.(chat.Replier); ok && m.view == sideConv {
+			return m.startReply(m.target())
+		}
 		return tea.Batch(m.openThread(), m.enterInsert())
 	case actReact:
 		if t := m.target(); t != nil && m.focus != paneSide {

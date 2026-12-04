@@ -12,7 +12,7 @@ Everything here is optional. `sltty config` prints what the config file takes.
   "layout": "slack",
   "clock": "12h",
   "open_with": { "audio/*": ["open", "-a", "QuickTime Player", "{file}"] },
-  "keys": { "react": ["r", "*"], "normal_mode": ["esc", "ctrl+c", "j j"] },
+  "keys": { "react": ["+", "*"], "normal_mode": ["esc", "ctrl+c", "j j"] },
   "themes": { "mine": { "base": "dracula", "primary": "#ff79c6" } }
 }
 ```

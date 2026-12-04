@@ -4,13 +4,13 @@ Every binding lives in one table and can be changed in the config file (see [con
 `sltty keys` prints them all as a config file to start from; `?` shows them as configured.
 
 Highlights: `j/k` move everywhere (chats, messages, thread, the lists of
-`ctrl+k` / `ctrl+f` / `r` / `T`), `h/l` panes, `enter` opens a thread (on Telegram or
+`ctrl+k` / `ctrl+f` / `+` / `T`), `h/l` panes, `enter` opens a thread (on Telegram or
 WhatsApp it replies to the message, quoting it in the chat; `t` opens a
 Telegram thread), `R`
-shows who reacted (tabs by emoji), `r` reacts (the usual few; typing finds any of Slack's
+shows who reacted (tabs by emoji), `+` reacts (the usual few; typing finds any of Slack's
 emoji and the workspace's own, as in slk), `ctrl+e` while writing opens an emoji picker (including Slack workspace emoji), and `:who` lists the open channel's members where the service permits it (Slack, and Telegram groups), `y` copies the selected message, while in `o`'s link list it copies the selected URL; `L` (or `:link`) copies Slack's shareable link to the selected message; `o` lists the message's links and opens one with a hint key (`a s d f…`
 or `1`-`9`, no mouse needed; with a single link `o o` opens it; it uses `open` / `xdg-open`), `v` opens the message's picture
-full screen, `e` edits your message (`↑` in an empty composer
+full screen, `r` replies (opens the thread and starts writing; on Telegram and WhatsApp it replies to the message), `e` edits your message (`↑` in an empty composer
 edits your last one), `u` toggles read / unread (on a message: unread from
 there on; on a thread or an activity entry: just that one; `U` toggles the
 sidebar between unread chats and all chats (the switcher still includes all
@@ -75,7 +75,7 @@ or `ctrl+j` (everywhere).
 the sidebar asks to quit; `q` asks too.
 
 Mouse: drag the dividers between panes, drag the composer's top edge to make
-it taller (`+`/`-` from the keyboard), drag across message or thread text to
+it taller (or bind `composer_taller` / `composer_shorter`), drag across message or thread text to
 copy it to the clipboard (OSC 52 terminal support required), click to select,
 double-click a message to open its thread.
 
@@ -112,8 +112,8 @@ scoped: a key in **NORMAL** can mean something different while typing in
 | Move around | NORMAL | `toggle_unread_sidebar` | `U` | sidebar: unread chats / all chats |
 | Messages | NORMAL | `open` | `enter` | open the chat / the thread (Telegram: reply to the message) |
 | Messages | NORMAL | `thread` | `t` | open the thread (Telegram: its replies, a post's comments) |
-| Messages | NORMAL | `reply` | — | reply in the thread |
-| Messages | NORMAL | `react` | `r` | add or remove a reaction |
+| Messages | NORMAL | `reply` | `r` | reply: opens the thread and writes (Telegram: replies to the message) |
+| Messages | NORMAL | `react` | `+` | add or remove a reaction |
 | Messages | NORMAL | `reactions` | `R` | show who reacted |
 | Messages | NORMAL | `edit` | `e` | edit your message |
 | Messages | NORMAL | `toggle_read` | `u` | mark read / unread from here |
@@ -144,8 +144,8 @@ scoped: a key in **NORMAL** can mean something different while typing in
 | Layout | NORMAL | `settings` | `;` | settings: theme, layout, clock, images, sizes |
 | Layout | NORMAL | `status` | `ctrl+s` | set active, away, or Do Not Disturb |
 | Layout | NORMAL | `command` | `:` | command line (`:help`, `:find`, `:version`…) |
-| Layout | NORMAL | `composer_taller` | `+` | taller composer |
-| Layout | NORMAL | `composer_shorter` | `-` | shorter composer |
+| Layout | NORMAL | `composer_taller` | — | taller composer (unbound; drag the border) |
+| Layout | NORMAL | `composer_shorter` | — | shorter composer (unbound) |
 | Layout | NORMAL | `back_or_quit` | `q`, `ctrl+c` | back step by step, then quit |
 | Layout | NORMAL | `quit` | — | quit from anywhere (asks first) |
 | Layout | NORMAL | `redraw` | `ctrl+l` | repaint the whole screen |

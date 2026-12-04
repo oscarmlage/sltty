@@ -79,7 +79,7 @@ func (m *model) openKeys() {
 			continue
 		}
 		group := b.group
-		if group == "Lists (ctrl+k, ctrl+f, r, T)" {
+		if group == "Lists (ctrl+k, ctrl+f, +, T)" {
 			group = "Lists"
 		}
 		if len(tabs) == 0 || tabs[len(tabs)-1].name != group {
@@ -106,7 +106,7 @@ func (m *model) openKeys() {
 	for _, line := range []string{
 		"{",
 		`  "keys": {`,
-		`    "react": ["r", "*"],`,
+		`    "react": ["+", "*"],`,
 		`    "normal_mode": ["esc", "ctrl+c", "j j"]`,
 		"  }",
 		"}",

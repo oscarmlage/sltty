@@ -113,12 +113,13 @@ func TestDragComposerTaller(t *testing.T) {
 	if m.inputRows != defaultInput+4 {
 		t.Fatalf("input rows %d, want %d", m.inputRows, defaultInput+4)
 	}
-	press(m, "-", "-")
+	m.paneAction(actShrink) // unbound by default: the border is dragged
+	m.paneAction(actShrink)
 	if m.inputRows != defaultInput+2 {
 		t.Fatalf("after - -: %d", m.inputRows)
 	}
 	for range 50 {
-		press(m, "+")
+		m.paneAction(actGrow)
 	}
 	if m.inputRows != m.contentRows()/2 {
 		t.Fatalf("not capped: %d", m.inputRows)

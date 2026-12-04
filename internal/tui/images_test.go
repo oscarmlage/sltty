@@ -154,20 +154,20 @@ func TestCustomEmojiReactionInActivity(t *testing.T) {
 func TestReactWithAnyEmoji(t *testing.T) {
 	m := newTest(t) // no pictures: the names alone
 	m.goTo(t, "tools-team")
-	press(m, "l", "r")
+	press(m, "l", "+")
 	if m.picker == nil || len(m.picker.items) != len(reactions) {
-		t.Fatal("r does not open with the usual few")
+		t.Fatal("+ does not open with the usual few")
 	}
 	typeText(m, "sltt")
 	if len(m.picker.items) == 0 || m.picker.items[0].emoji != ":sltty:" {
 		t.Fatalf("the workspace's emoji not offered: %+v", m.picker.items)
 	}
-	press(m, "esc", "esc", "r") // the list, then closed
+	press(m, "esc", "esc", "+") // the list, then closed
 	typeText(m, "avocad")       // none of the usual: one of Slack's
 	if len(m.picker.items) == 0 || m.picker.items[0].emoji != "🥑" {
 		t.Fatalf("Slack's emoji not offered: %+v", m.picker.items)
 	}
-	press(m, "esc", "esc", "r")
+	press(m, "esc", "esc", "+")
 	typeText(m, "sltt")
 	press(m, "enter")
 	rs := m.selectedMsg().Reactions
@@ -178,7 +178,7 @@ func TestReactWithAnyEmoji(t *testing.T) {
 
 func TestReactionPickerShowsCustomEmoji(t *testing.T) {
 	m := withImages(t, img.Kitty)
-	press(m, "l", "r")
+	press(m, "l", "+")
 	typeText(m, "party-p")
 	if len(m.picker.items) == 0 || m.picker.items[0].emoji != ":party-parrot:" {
 		t.Fatalf("items %+v", m.picker.items)

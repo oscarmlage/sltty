@@ -42,7 +42,7 @@ func TestKeymapOverridesAndErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !km.is(scNormal, "*", actReact) || km.is(scNormal, "r", actReact) {
+	if !km.is(scNormal, "*", actReact) || km.is(scNormal, "+", actReact) {
 		t.Fatal("react not rebound to *")
 	}
 	if !km.is(scInsert, "j j", actNormalMode) || km.is(scInsert, "esc", actNormalMode) {
@@ -120,9 +120,9 @@ func TestEditLastWithUpKeepsDraftOnCancel(t *testing.T) {
 
 func TestReactToggles(t *testing.T) {
 	m := newTest(t)
-	press(m, "l", "r")
+	press(m, "l", "+")
 	if m.picker == nil || m.picker.kind != pickReact {
-		t.Fatal("r did not open the reaction picker")
+		t.Fatal("+ did not open the reaction picker")
 	}
 	typeText(m, "roc")
 	press(m, "enter")
@@ -130,7 +130,7 @@ func TestReactToggles(t *testing.T) {
 	if len(msg.Reactions) == 0 || msg.Reactions[len(msg.Reactions)-1].Emoji != "🚀" || msg.Reactions[len(msg.Reactions)-1].Count != 1 || !msg.Reactions[len(msg.Reactions)-1].Mine {
 		t.Fatalf("reactions %+v", msg.Reactions)
 	}
-	press(m, "r")
+	press(m, "+")
 	typeText(m, "roc")
 	press(m, "enter")
 	if n := len(m.history["C1"][m.selected()].Reactions); n != len(msg.Reactions)-1 {
