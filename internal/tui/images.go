@@ -245,6 +245,23 @@ func shrink(id string, data []byte, cell img.Cell, fill bool, cols, rows, maxCol
 	if c.W <= 0 || c.H <= 0 {
 		c = img.DefaultCell
 	}
+	// The size a message announced can disagree with the picture that comes
+	// (WhatsApp's thumbnails, rotated photos): the terminal would fit the
+	// picture inside the announced cells and leave bands above and below
+	// it. When the shapes differ, take the cells from the picture itself.
+	if !strings.Contains(id, ":") && b.Dx() > 0 && b.Dy() > 0 {
+		box := float64(cols*c.W) / float64(rows*c.H)
+		pic := float64(b.Dx()) / float64(b.Dy())
+		if r := pic / box; r < 0.9 || r > 1.1 {
+			fit := cell.Fit
+			if fill {
+				fit = cell.Fill
+			}
+			if nc, nr := fit(b.Dx(), b.Dy(), maxCols, maxRows); nc > 0 {
+				cols, rows = nc, nr
+			}
+		}
+	}
 	if w, h := cols*px, rows*px*c.H/c.W; b.Dx() > w || b.Dy() > h {
 		// The aspect stays: the terminal fits it to the cells.
 		f := min(float64(w)/float64(b.Dx()), float64(h)/float64(b.Dy()))
