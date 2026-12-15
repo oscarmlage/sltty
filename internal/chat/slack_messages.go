@@ -59,6 +59,12 @@ type slackMessage struct {
 	Files          []slackFile       `json:"files"`
 	Attachments    []slackAttachment `json:"attachments"`
 	Blocks         slackBlocks       `json:"blocks"`
+	// Room is a huddle's: Slack's "huddle_thread" messages carry it.
+	Room *struct {
+		HasEnded  bool  `json:"has_ended"`
+		DateStart int64 `json:"date_start"`
+		DateEnd   int64 `json:"date_end"`
+	} `json:"room"`
 	// A bot's message (bot_message) has no user: it is the bot's, under
 	// the name it posted with.
 	BotID      string      `json:"bot_id"`
@@ -133,6 +139,9 @@ func (s *Slack) message(m slackMessage) Message {
 		s.botIcon(m)
 	}
 	x.Text, x.Raw = s.mrkdwn(m.Text), unescape(m.Text)
+	if huddle, ended := isHuddle(m); huddle {
+		return s.huddleMessage(x, m, ended)
+	}
 	if body, context, ok := blocksMrkdwn(m.Blocks); ok {
 		x.Text = s.mrkdwn(body)
 		for _, c := range context {
@@ -231,6 +240,39 @@ func (s *Slack) user(id string) string {
 	return id
 }
 
+// isHuddle tells Slack's huddle notices ("A huddle started", "The huddle
+// ended") and whether the huddle is over.
+func isHuddle(m slackMessage) (huddle, ended bool) {
+	t := strings.ToLower(m.Text)
+	switch {
+	case m.Room != nil:
+		return true, m.Room.HasEnded || strings.Contains(t, "ended")
+	case m.Subtype == "huddle_thread":
+		return true, strings.Contains(t, "ended")
+	}
+	started, over := strings.HasPrefix(t, "a huddle started"), strings.HasPrefix(t, "the huddle ended")
+	return started || over, over
+}
+
+// huddleMessage is a huddle's notice as a quiet system line. A terminal
+// cannot join one: a running huddle links to it, to be joined in Slack.
+func (s *Slack) huddleMessage(x Message, m slackMessage, ended bool) Message {
+	x.Files, x.Attachments, x.Context, x.Raw = nil, nil, nil, ""
+	if ended {
+		text := "🎧 The huddle ended"
+		if m.Room != nil && m.Room.DateStart > 0 && m.Room.DateEnd > m.Room.DateStart {
+			text += fmt.Sprintf(" · %d min", max(1, int((m.Room.DateEnd-m.Room.DateStart+30)/60)))
+		}
+		x.Text = "_" + text + "_"
+		return x
+	}
+	x.Text = "_🎧 A huddle started_"
+	if m.Channel != "" && s.creds.TeamID != "" {
+		x.Text += " · [Join in Slack](https://app.slack.com/huddle/" + s.creds.TeamID + "/" + m.Channel + ")"
+	}
+	return x
+}
+
 func (s *Slack) History(ctx context.Context, id string) ([]Message, error) {
 	var r struct {
 		Messages []slackMessage `json:"messages"`
@@ -241,6 +283,9 @@ func (s *Slack) History(ctx context.Context, id string) ([]Message, error) {
 	s.resolveUsers(ctx, r.Messages)
 	out := make([]Message, len(r.Messages))
 	for i := range r.Messages {
+		if r.Messages[i].Channel == "" {
+			r.Messages[i].Channel = id
+		}
 		out[len(r.Messages)-1-i] = s.message(r.Messages[i])
 	}
 	return out, nil
@@ -255,6 +300,9 @@ func (s *Slack) Replies(ctx context.Context, id, root string) ([]Message, error)
 	s.resolveUsers(ctx, r.Messages)
 	out := make([]Message, len(r.Messages))
 	for i := range r.Messages {
+		if r.Messages[i].Channel == "" {
+			r.Messages[i].Channel = id
+		}
 		out[i] = s.message(r.Messages[i])
 	}
 	return out, nil
